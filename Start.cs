@@ -112,6 +112,23 @@ partial class Pit {
   }
   other.Scan();
   Check(other.mods.Count==2&&other.mods.All(x=>x.source=="Parked"),"pack arrives parked");
+  var workshop=Directory.CreateDirectory(Combine(player,"workshop-mods","123456")).FullName;
+  var manifest=Combine(workshop,"mod.toml");
+  File.WriteAllText(manifest,"id=\"missing\"\nversion=3");
+  var stamp=File.GetLastWriteTimeUtc(manifest);var digest=Crew.Digest(manifest);
+  other.Scan();
+  var subscribed=other.mods.Single(x=>x.source=="Workshop");
+  Check(!subscribed.local,"Workshop content excluded from pack selection");
+  Block(()=>other.Apply(new[]{"Standard",Library.Key(subscribed)},test),"profile cannot deploy Workshop files");
+  Block(()=>other.Import(workshop),"duplicate Workshop import refused");
+  var truck=other.mods.Single(x=>x.id=="truck");
+  other.Apply(new[]{"Standard",Library.Key(truck)},test);
+  other.Scan();
+  Check(other.mods.Single(x=>x.id=="truck").issue=="","Workshop dependency recognized without copying");
+  other.Stage();
+  Check(Directory.GetDirectories(other.Active).Length==1&&File.Exists(manifest),"only selected local mod staged");
+  other.Restore();
+  Check(File.GetLastWriteTimeUtc(manifest)==stamp&&Crew.Digest(manifest)==digest&&Directory.GetFiles(workshop).Length==1,"Workshop folder preserved after session cleanup");
   Check(File.ReadAllText(Combine(other.Parked,"loader","audio","idle.wav"))=="test-content","nested assets preserved");
   string Sample(params string[] entries){
    string filename=Combine(app,Guid.NewGuid().ToString("N")+".zip");
