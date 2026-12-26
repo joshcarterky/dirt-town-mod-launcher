@@ -26,7 +26,9 @@ WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
 DisableProgramGroupPage=yes
+#ifndef SmokeTest
 AppMutex=Local\Pitstop.DirtTown
+#endif
 CloseApplications=no
 UninstallDisplayName=Pitstop for Dirt Town
 [Tasks]

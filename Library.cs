@@ -85,23 +85,7 @@ class Library {
   }
   File.Move(tmp,dest);return dest;
  }
- public void Import(string src){
-  Guard(src);Guard(Parked);Scan();
-  var m=new Mod(src,"Local",new Dictionary<string,string>());
-  if(!Regex.IsMatch(m.id??"",@"^[A-Za-z0-9_-]{1,100}$")||mods.Any(x=>string.Equals(x.id,m.id,StringComparison.OrdinalIgnoreCase)&&x.source!="Remote"))
-   throw new IOException("Missing, unsupported or duplicate mod ID. Check mod.toml and your library.");
-  var dst=Combine(Parked,m.id);
-  if(Directory.Exists(dst)||GetFullPath(dst).StartsWith(GetFullPath(src)+"\\",StringComparison.OrdinalIgnoreCase))throw new IOException("Choose a separate source folder.");
-  var files=Files(src).ToArray();
-  var tmp=Combine(root,"Pitstop-import-"+Guid.NewGuid().ToString("N"));
-  foreach(var file in files){
-   if(Regex.IsMatch(file,@"\.(dll|exe|ps1|cmd|bat|com|scr|lnk|vbs|msi)$",RegexOptions.IgnoreCase))throw new IOException("Import accepts content mods only. Check "+GetFileName(file));
-  }
-  foreach(var file in files){
-   var target=Combine(tmp,file.Substring(src.Length+1));Directory.CreateDirectory(GetDirectoryName(target));File.Copy(file,target);
-  }
-  Directory.CreateDirectory(Parked);Directory.Move(tmp,dst);
- }
+ public void Import(string src){using(var pack=new Pack(root)){pack.AddFolder(src);pack.Install(this);}}
  public string[] Snapshot(bool crew)=>new[]{crew?"Big Crew 1.1.0":"Standard"}.Concat(mods.Where(x=>x.source=="Local").Select(Key).OrderBy(x=>x)).ToArray();
  public static string Key(Mod m)=>GetFileName(m.path)+" | "+m.id+" | "+m.version;
  public void Apply(string[] profile,Crew c){

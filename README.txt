@@ -1,4 +1,4 @@
-PITSTOP 1.1.0   /   Unofficial Dirt Town mod launcher
+PITSTOP 1.2.0   /   Unofficial Dirt Town mod launcher
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -12,7 +12,6 @@ Check on startup is optional and off by default. Downloads need confirmation.
 Pitstop compares the installer size and SHA-256 with the release metadata.
 This checks file integrity and relies on the GitHub repository being trusted.
 The installer opens after Pitstop exits. Portable copies stay in place.
-Until a public release is available, distribute new installers manually.
 
 FIRST RUN
 1. Check the game and player folders in Settings. The default is the most recently
@@ -29,13 +28,35 @@ FIRST RUN
    DLLs are preserved. The launcher does not automatically undo changes on exit.
 
 CONTENT
-Import mod accepts an extracted trusted content folder selected via mod.toml.
+Download a trusted content mod manually from Nexus Mods or another source.
+Close Dirt Town. Drop a ZIP, folder or mod.toml onto the launcher, or select
+Library > Import mod. Extract RAR and 7z first. Select the mod.toml file in
+the extracted folder. Native DLL plugins and third-party installers require
+their own setup. ZIPs can contain multiple separate mod folders. Review the
+preview and confirm. A duplicate mod ID blocks the whole import.
 It copies the entire folder, including subfolders, to Pitstop-disabled under the
 selected player. Do not select a whole project with unrelated files. Scripts can
 run in the game. Import screening is limited and cannot establish trust.
 Deploy moves a parked folder to mods. Park moves it back. These moves persist.
 Existing local mods can be parked too. Workshop and remote content stay in place.
 Use the game's Mods page to verify activation. Review Issues before launching.
+
+PACKS
+Packs > Build pack creates a ZIP from selected parked or deployed local mods.
+Packs > Add ZIP saves a new copy of existing mod folders for review and sharing.
+Content outside the mod folders is omitted. Keep required licenses with each
+mod. Only redistribute content you own or have permission to share. Archives
+are stored in %LOCALAPPDATA%\Pitstop\Packs. The limits are 100 mods, 12,000
+entries and 1 GiB expanded. Hidden files and nested archives are unsupported.
+Packs > Import places the included mods in Parked. Deploy each one as needed.
+Browse packs lists public GitHub issues tagged in the title with [Mod Pack].
+Upload > Start post opens a draft. Sign in on GitHub, attach a ZIP up to
+25 MB or paste a larger pack's download link, edit the credits and submit.
+Upload ZIP requires GitHub CLI installed in Program Files and gh auth login.
+After confirmation it creates a public pitstop-packs repository on your
+account if needed, uploads the selected ZIP as a release and copies the link.
+You may then post the link to the Pitstop community. Review the whole ZIP
+for private files before uploading. No game or launcher credentials are needed.
 
 PROFILES
 Save current records the current Big Crew choice and all deployed local folders.

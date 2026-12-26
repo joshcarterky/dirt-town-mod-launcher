@@ -91,15 +91,23 @@ partial class Pit : Window {
   autoUpdate=prefs.ElementAtOrDefault(7)=="True";
   ContentRendered+=(o,e)=>{if(autoUpdate)CheckUpdates(true);};
   timer.Start();
-  PreviewKeyDown+=(o,e)=>{if(e.Key==System.Windows.Input.Key.F5)Run(RefreshAll);};
+  PreviewKeyDown+=(o,e)=>{if(!packing&&e.Key==System.Windows.Input.Key.F5)Run(RefreshAll);};
+  AllowDrop=true;
+  PreviewDragOver+=(o,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop)){e.Effects=packing?DragDropEffects.None:DragDropEffects.Copy;e.Handled=true;}};
+  PreviewDrop+=(o,e)=>{
+   if(packing||!e.Data.GetDataPresent(DataFormats.FileDrop))return;
+   e.Handled=true;var paths=(string[])e.Data.GetData(DataFormats.FileDrop);
+   if(paths.Length!=1)Info("Drop one ZIP, folder or mod.toml at a time.");else Run(()=>ImportFile(paths[0]));
+  };
+  Closing+=(o,e)=>{if(packing)e.Cancel=true;};
  }
  void RefreshAll(){Scan();ShowPage(tab);}
  void ShowPage(string page){
   tab=page;main.Children.Clear();nav.Children.Clear();scroll.ScrollToTop();
-  foreach(var item in new[]{("Garage","\uE80F"),("Library","\uE8F1"),("Profiles","\uE77B"),("Backups","\uE896"),("Settings","\uE713")})
+  foreach(var item in new[]{("Garage","\uE80F"),("Library","\uE8F1"),("Packs","\uE7B8"),("Profiles","\uE77B"),("Backups","\uE896"),("Settings","\uE713")})
    nav.Children.Add(Btn(item.Item1,()=>ShowPage(item.Item1),false,item.Item2,page!=item.Item1));
   foot.Text=(c==null?"Choose dirttown.exe in Settings":"Steam build   "+c.Build)+"      /      "+(lib==null?"Start the game to create a player folder":lib.mods.Count+" content mods indexed")+"      /      F5 to rescan";
-  switch(page){case "Garage":Garage();break;case "Library":LibraryPage();break;case "Backups":Backups();break;case "Profiles":Profiles();break;default:Settings();break;}
+  switch(page){case "Garage":Garage();break;case "Library":LibraryPage();break;case "Packs":Packs();break;case "Backups":Backups();break;case "Profiles":Profiles();break;default:Settings();break;}
  }
 }
 

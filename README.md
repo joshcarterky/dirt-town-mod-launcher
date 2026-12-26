@@ -14,6 +14,14 @@ Close the game before changing mods. Back up saves first. Big Crew is experiment
 
 See [the player guide](README.txt) and [design research](RESEARCH.md).
 
+## Import and share mods
+
+Drop a trusted Dirt Town content ZIP, mod folder or mod.toml onto Pitstop. Review the contents, confirm the import and choose **Library → Parked → Deploy**. Extract 7z and RAR archives first. Native loaders require separate installation.
+
+Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in your own pack. Review your files and redistribution rights before sharing. **Upload** opens a community post draft or publishes a release to your own public pitstop-packs repository through GitHub CLI after confirmation.
+
+[Browse community packs](https://github.com/joshcarterky/pitstop/issues?q=is%3Aissue+in%3Atitle+%22%5BMod+Pack%5D%22) · [Start a pack post](https://github.com/joshcarterky/pitstop/issues/new?title=%5BMod%20Pack%5D%20)
+
 ## Build and release
 
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.

@@ -12,17 +12,9 @@ partial class Pit {
   main.Children.Add(Row(T(title,30,fg,true),Buttons(actions)));var line=T(sub,14,dim,false,7);line.TextWrapping=TextWrapping.Wrap;main.Children.Add(line);
  }
  void RequireLibrary(){if(lib==null)throw new IOException("Start Dirt Town once to create your player folder, then restart Pitstop.");}
- void Import(){
-  RequireLibrary();ClosedGame();
-  var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Mod manifest|mod.toml",Title="Select mod.toml in an extracted, trusted content folder"};
-  if(dialog.ShowDialog()!=true)return;
-  string dir=GetDirectoryName(dialog.FileName);
-  if(!Yes("Copy this entire folder into Parked?\n\n"+dir+"\n\nOnly import trusted mods. Scripts can run in the game."))return;
-  lib.Import(dir);lib.Scan();filter="Parked";query="";ShowPage("Library");
- }
  TextBox Input(string text)=>new TextBox{Text=text,Padding=new Thickness(12,8,12,8),Background=B(card),Foreground=B(fg),CaretBrush=B(gold),BorderBrush=B(soft),FontSize=15,VerticalContentAlignment=VerticalAlignment.Center};
  void LibraryPage(){
-  Head("Mod library","Workshop and remote folders are read-only here. Use Dirt Town’s Mods page for activation.",Btn("Steam Workshop",Steam),Btn("Import mod",Import,true,"\uE710"));
+  Head("Mod library","Drop a ZIP or mod folder here. Use Dirt Town’s Mods page for Workshop activation.",Btn("Nexus Mods ↗",()=>Open("https://www.nexusmods.com/dirttown")),Btn("Steam Workshop",Steam),Btn("Import mod",Import,true,"\uE710"));
   if(lib==null)return;
   var search=Input(query);var bar=Row(search,Btn("Clear",()=>search.Clear()));bar.Margin=new Thickness(0,14,0,10);
   main.Children.Add(T("Search by title, ID or author",13,dim,false,15));main.Children.Add(bar);

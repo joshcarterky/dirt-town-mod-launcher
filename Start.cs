@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -16,7 +16,7 @@ partial class Pit {
     Crew.Logs=Combine(app=Combine(GetTempPath(),"PitstopTest-"+Guid.NewGuid().ToString("N")),"Logs");
     var window=new Pit();window.timer.Stop();window.Width=1130;window.Height=842;
     var dock=(UIElement)window.Content;window.Content=null;window.Content=new Border{Child=dock,Background=B(bg)};
-    foreach(var screen in new[]{"Garage","Library","Settings","Profiles","Backups"}){
+    foreach(var screen in new[]{"Garage","Library","Packs","Settings","Profiles","Backups"}){
      window.ShowPage(screen);var panel=(FrameworkElement)window.Content;
      panel.Measure(new Size(1114,803));panel.Arrange(new Rect(0,0,1114,803));panel.UpdateLayout();
      var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(1114,803,96,96,PixelFormats.Pbgra32);
@@ -64,6 +64,47 @@ partial class Pit {
   asset.digest="sha256:"+new string('0',64);Block(()=>asset.Verify(fixture),"altered update blocked");
   asset.browser_download_url="https://example.com/other";Block(()=>release.Upgrade(),"unexpected download URL blocked");
   release.prerelease=true;Block(()=>release.Upgrade(),"preview release blocked");
+  var shelf=Combine(app,"Packs");
+  var second=Combine(tmp,"second");Directory.CreateDirectory(Combine(second,"audio"));
+  File.WriteAllText(Combine(second,"mod.toml"),"id=\"loader\"\nversion=3");
+  File.WriteAllText(Combine(second,"audio","idle.wav"),"test-content");
+  string bundle;
+  using(var pack=new Pack(app)){
+   pack.AddFolder(second);pack.AddFolder(src);
+   bundle=pack.Save(shelf,"Test vehicles");
+   Block(()=>pack.Save(shelf,"Test vehicles"),"existing ZIP preserved");
+  }
+  var player=Directory.CreateDirectory(Combine(app,"player")).FullName;
+  var other=new Library(player,app);
+  using(var pack=new Pack(player)){
+   pack.ReadZip(bundle);
+   Check(pack.Items.Count==2,"pack round trip");
+   Block(()=>pack.Install(l),"duplicate in multi-mod pack blocked");
+   Check(!Directory.Exists(Combine(l.Parked,"loader")),"no partial duplicate import");
+   pack.Install(other);
+  }
+  other.Scan();
+  Check(other.mods.Count==2&&other.mods.All(x=>x.source=="Parked"),"pack arrives parked");
+  Check(File.ReadAllText(Combine(other.Parked,"loader","audio","idle.wav"))=="test-content","nested assets preserved");
+  string Sample(params string[] entries){
+   string filename=Combine(app,Guid.NewGuid().ToString("N")+".zip");
+   using(var z=System.IO.Compression.ZipFile.Open(filename,System.IO.Compression.ZipArchiveMode.Create))
+    foreach(var entry in entries)using(var output=new StreamWriter(z.CreateEntry(entry).Open()))output.Write("id=\"sample\"");
+   return filename;
+  }
+  foreach(var root in new[]{"","Downloads/Truck Pack-123/mods/sample/"})using(var pack=new Pack(app)){
+   pack.ReadZip(Sample(root+"mod.toml",root+"truck.luau"));
+   Check(pack.Items.Single().id=="sample","content ZIP "+(root==""?"at root":"in wrapper folders"));
+  }
+  foreach(var bad in new[]{"../escape","C:/escape","sub\\..\\escape","truck.dll","install.exe","launch.cmd","item:alternate","CON.txt","nested/mod.toml","MOD.TOML"})
+   using(var pack=new Pack(app))Block(()=>pack.ReadZip(Sample("mod.toml",bad)),"reject "+bad);
+  using(var pack=new Pack(app))Block(()=>pack.ReadZip(Sample("one/mod.toml","two/mod.toml")),"duplicate IDs inside ZIP");
+  using(var pack=new Pack(app))Block(()=>pack.ReadZip(Sample("readme.txt")),"missing manifest");
+  Check(!Directory.GetDirectories(app,"Pitstop-stage-*").Any(),"staging cleanup");
+  Check(Destination("creator")=="creator/pitstop-packs","pack destination separate from launcher");
+  Block(()=>Destination("creator/other"),"invalid owner rejected");
+  lib=other;ShowPage("Packs");BuildPack();Share(bundle);
+  Check(main.Children.Count>=4,"pack screens loaded");
   Directory.Delete(app,true);
  }
 #endif
