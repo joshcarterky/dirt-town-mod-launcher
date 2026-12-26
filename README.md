@@ -1,6 +1,8 @@
 # Pitstop for Dirt Town
 
-A Windows launcher for Dirt Town with local content profiles, Workshop inventory, save backups and Big Crew 1.1.0 support.
+A Dirt Town mod launcher for Windows with local mod profiles, Workshop inventory, save backups and Big Crew 1.1.0 support.
+
+[Download the installer](https://github.com/joshcarterky/pitstop/releases/latest/download/Pitstop-Setup-x64.exe) · [Portable ZIP](https://github.com/joshcarterky/pitstop/releases/latest/download/Pitstop-Portable-x64.zip) · [All releases](https://github.com/joshcarterky/pitstop/releases)
 
 ![Original Pitstop artwork](hero.png)
 

@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 
 partial class Pit {
- const string Repository="joshcarterky/Pitstop-Dirt-Town";
+ const string Repository="joshcarterky/pitstop";
  const string ReleasePage="https://github.com/"+Repository+"/releases";
  const string SetupAsset="Pitstop-Setup-x64.exe";
  static readonly Version CurrentVersion=typeof(Pit).Assembly.GetName().Version;
