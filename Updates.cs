@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -55,7 +55,7 @@ partial class Pit {
     response.EnsureSuccessStatusCode();
     var release=new JavaScriptSerializer().Deserialize<Release>(await response.Content.ReadAsStringAsync());
     var asset=release.Upgrade();
-    if(!IsVisible||packing)return;
+    if(!IsVisible||packing||Tracking)return;
     if(asset==null){if(!silent)Info("Pitstop "+DisplayVersion+" is up to date.");return;}
     if(!Yes("Download Pitstop "+release.tag_name+" from "+Repository+" on GitHub?\n\nAfter verification, Pitstop will close and open Windows Setup. The setup is unsigned. A portable copy will stay in place."))return;
     var bytes=await http.GetByteArrayAsync(asset.browser_download_url);
@@ -65,7 +65,7 @@ partial class Pit {
     using(var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))stream.Write(bytes,0,bytes.Length);
     using(var held=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.Read)){
      asset.Verify(file);
-     if(!IsVisible||packing)return;
+     if(!IsVisible||packing||Tracking)return;
      Process.Start(new ProcessStartInfo(file){WorkingDirectory=dir,UseShellExecute=false});
      Application.Current.Shutdown();
     }

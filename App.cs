@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -16,7 +16,7 @@ partial class Pit : Window {
  static string data=Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Dirt Town");
  static string config=>Combine(app,"preferences.txt");
  string game,account,tab="Garage",filter="All",query="";
- bool backup,mini,direct,confirm=true,watch=true;
+ bool backup,mini,confirm=true,watch=true;
  Crew c;Library lib;
  StackPanel main,nav;
  ScrollViewer scroll;
@@ -62,11 +62,11 @@ partial class Pit : Window {
  bool Yes(string msg)=>MessageBox.Show(this,msg,"Pitstop",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
  void Info(string msg)=>MessageBox.Show(this,msg,"Pitstop");
  void Copy(string text){Clipboard.SetText(text);foot.Text="Copied to clipboard";}
- void Save(){Directory.CreateDirectory(app);File.WriteAllLines(config,new[]{game,account,backup.ToString(),mini.ToString(),direct.ToString(),confirm.ToString(),watch.ToString(),autoUpdate.ToString()});}
+ void Save(){Directory.CreateDirectory(app);File.WriteAllLines(config,new[]{game,account,backup.ToString(),mini.ToString(),"False",confirm.ToString(),watch.ToString(),autoUpdate.ToString()});}
  string[] Accounts()=>Directory.Exists(data)?Directory.GetDirectories(data).Where(d=>ulong.TryParse(GetFileName(d),out _)).OrderByDescending(Directory.GetLastWriteTimeUtc).ToArray():new string[0];
  void Scan(){
   thumbs.Clear();c=null;lib=null;
-  if(!string.IsNullOrEmpty(game)){var next=new Crew(game);next.Check();c=next;}
+  if(!string.IsNullOrEmpty(game)){LaunchImage.Separate(game,app);if(account!=null)LaunchImage.Separate(game,account);var next=new Crew(game);next.Check();c=next;}
   if(!string.IsNullOrEmpty(account)&&Directory.Exists(account))lib=new Library(account,app);
  }
  [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int key,ref int value,int size);
@@ -84,10 +84,12 @@ partial class Pit : Window {
   var prefs=File.Exists(config)?File.ReadAllLines(config):new string[0];
   game=prefs.ElementAtOrDefault(0);if(!File.Exists(Combine(game??"","dirttown.exe")))game=Crew.Discover();
   account=Accounts().FirstOrDefault(x=>x==prefs.ElementAtOrDefault(1))??Accounts().FirstOrDefault();
-  backup=prefs.ElementAtOrDefault(2)=="True";mini=prefs.ElementAtOrDefault(3)=="True";direct=prefs.ElementAtOrDefault(4)=="True";confirm=prefs.ElementAtOrDefault(5)!="False";watch=prefs.ElementAtOrDefault(6)!="False";
-  try{Scan();}catch(Exception ex){foot.Text=ex.Message;}
+  backup=prefs.ElementAtOrDefault(2)=="True";mini=prefs.ElementAtOrDefault(3)=="True";confirm=prefs.ElementAtOrDefault(5)!="False";watch=prefs.ElementAtOrDefault(6)!="False";
+  string warning=null;
+  try{Scan();Recover();}catch(Exception ex){warning=ex.Message;}
   ShowPage("Garage");
-  timer.Tick+=(o,e)=>{if(watch&&c!=null&&tab=="Garage")try{c.Check();Status();}catch(Exception ex){foot.Text=ex.Message;play.IsEnabled=false;}};
+  if(warning!=null)ContentRendered+=(o,e)=>Info(warning);
+  timer.Tick+=(o,e)=>Tick();
   autoUpdate=prefs.ElementAtOrDefault(7)=="True";
   ContentRendered+=(o,e)=>{if(autoUpdate)CheckUpdates(true);};
   timer.Start();
@@ -99,15 +101,14 @@ partial class Pit : Window {
    e.Handled=true;var paths=(string[])e.Data.GetData(DataFormats.FileDrop);
    if(paths.Length!=1)Info("Drop one ZIP, folder or mod.toml at a time.");else Run(()=>ImportFile(paths[0]));
   };
-  Closing+=(o,e)=>{if(packing)e.Cancel=true;};
+  Closing+=(o,e)=>{if(packing||Tracking){e.Cancel=true;WindowState=WindowState.Minimized;}};
  }
  void RefreshAll(){Scan();ShowPage(tab);}
  void ShowPage(string page){
   tab=page;main.Children.Clear();nav.Children.Clear();scroll.ScrollToTop();
   foreach(var item in new[]{("Garage","\uE80F"),("Library","\uE8F1"),("Packs","\uE7B8"),("Profiles","\uE77B"),("Backups","\uE896"),("Settings","\uE713")})
-   nav.Children.Add(Btn(item.Item1,()=>ShowPage(item.Item1),false,item.Item2,page!=item.Item1));
+   nav.Children.Add(Btn(item.Item1,()=>ShowPage(item.Item1),false,Width<1020?"":item.Item2,page!=item.Item1));
   foot.Text=(c==null?"Choose dirttown.exe in Settings":"Steam build   "+c.Build)+"      /      "+(lib==null?"Start the game to create a player folder":lib.mods.Count+" content mods indexed")+"      /      F5 to rescan";
   switch(page){case "Garage":Garage();break;case "Library":LibraryPage();break;case "Packs":Packs();break;case "Backups":Backups();break;case "Profiles":Profiles();break;default:Settings();break;}
  }
 }
-

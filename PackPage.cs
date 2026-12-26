@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -38,7 +38,7 @@ partial class Pit {
     if(!Yes("Import into Parked?\n\n"+pack.Summary+"\n\nOnly import trusted content. Scripts can run after deployment. No files will be overwritten."))return;
     ClosedGame();pack.Install(library);
    }
-   library.Scan();filter="Parked";query="";ShowPage("Library");foot.Text="Imported into Parked. Choose Deploy to put a mod in the game folder.";
+   library.Scan();filter="Parked";query="";ShowPage("Library");foot.Text="Imported into Parked. Choose Enable for your next launch.";
   });
  }
  void Packs(){
@@ -81,7 +81,7 @@ partial class Pit {
  }
  void BuildPack(){
   RequireLibrary();lib.Scan();main.Children.Clear();scroll.ScrollToTop();
-  Head("Build a pack","Choose deployed or parked content. Workshop, remote downloads and Big Crew are excluded.",Btn("Cancel",()=>ShowPage("Packs")));
+  Head("Build a pack","Choose selected or parked content. Workshop, remote downloads and Big Crew are excluded.",Btn("Cancel",()=>ShowPage("Packs")));
   var title=Input("");main.Children.Add(T("Pack name",14,dim,false,20));
   var choices=new Dictionary<CheckBox,Mod>();
   var create=Btn("Create ZIP",()=>{

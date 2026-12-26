@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -31,7 +31,7 @@ class Mod {
   Finish();if(string.IsNullOrWhiteSpace(id))issue="Missing mod ID";
  }
 }
-class Library {
+partial class Library {
  public string root,store;
  public List<Mod> mods=new List<Mod>();
  public string Active=>Combine(root,"mods");
@@ -45,18 +45,22 @@ class Library {
  }
  public Library(string account,string app){root=account;store=app;Scan();}
  public void Scan(){
-  mods.Clear();Guard(root);
+  mods.Clear();Guard(root);Load();
   var pics=new Dictionary<string,string>();
   var folder=Combine(root,"mod-pictures");
   if(Directory.Exists(folder)&&!Linked(folder))foreach(var f in Directory.GetFiles(folder,"*-p1.jpg").OrderBy(File.GetLastWriteTimeUtc)){
    if(!Linked(f))pics[Regex.Replace(GetFileName(f),@"-[a-fA-F0-9]+-p1.jpg$","")]=f;
   }
-  foreach(var pair in new[]{("mods","Local"),("Pitstop-disabled","Parked"),("workshop-mods","Workshop"),("remote-mods","Remote")}){
+  foreach(var pair in new[]{("mods","Game"),("Pitstop-disabled","Parked"),("workshop-mods","Workshop"),("remote-mods","Remote")}){
    var dir=Combine(root,pair.Item1);
    if(Directory.Exists(dir)&&!Linked(dir))foreach(var sub in Directory.GetDirectories(dir))
-    if(!Linked(sub))mods.Add(new Mod(sub,pair.Item2,pics));
+    if(!Linked(sub)){
+     var item=new Mod(sub,pair.Item2,pics);
+     if(item.source=="Parked"&&Selected.Contains(Key(item)))item.source="Local";
+     mods.Add(item);
+    }
   }
-  var available=mods.Where(x=>x.source=="Local"||x.source=="Workshop").ToLookup(x=>x.id);
+  var available=mods.Where(x=>x.source=="Game"||x.source=="Local"||x.source=="Workshop").ToLookup(x=>x.id);
   foreach(var m in mods.Where(x=>x.source!="Remote"&&x.source!="Parked")){
    if(m.id!=null&&available[m.id].Count()>1)m.issue+=" Duplicate ID: "+m.id;
    foreach(var n in m.needs)if(!available[n.id].Any(x=>n.min==0||int.TryParse(x.version,out var v)&&v>=n.min))m.issue+=" Needs "+n.id+" v"+n.min+"+";
@@ -86,24 +90,4 @@ class Library {
   File.Move(tmp,dest);return dest;
  }
  public void Import(string src){using(var pack=new Pack(root)){pack.AddFolder(src);pack.Install(this);}}
- public string[] Snapshot(bool crew)=>new[]{crew?"Big Crew 1.1.0":"Standard"}.Concat(mods.Where(x=>x.source=="Local").Select(Key).OrderBy(x=>x)).ToArray();
- public static string Key(Mod m)=>GetFileName(m.path)+" | "+m.id+" | "+m.version;
- public void Apply(string[] profile,Crew c){
-  c.Check();if(c.Busy)throw new IOException("Close Dirt Town first.");
-  Scan();bool enable=profile.FirstOrDefault()=="Big Crew 1.1.0";
-  if(!enable&&profile.FirstOrDefault()!="Standard")throw new IOException("Invalid profile.");
-  var local=mods.Where(x=>x.local).ToArray();
-  if(profile.Skip(1).Any(k=>local.Count(x=>Key(x)==k)!=1))throw new IOException("A local mod is missing or changed version. Check the profile.");
-  var moves=new Stack<(string from,string to)>();
-  try{
-   foreach(var m in local){
-    bool on=profile.Skip(1).Contains(Key(m));if(on==(m.source=="Local"))continue;
-    var parent=on?Active:Parked;Guard(parent);Guard(m.path);Directory.CreateDirectory(parent);
-    var target=Combine(parent,GetFileName(m.path));Directory.Move(m.path,target);moves.Push((m.path,target));
-   }
-   if(enable&&(!c.Managed||c.State=="Update available"))c.Change(false);
-   else if(!enable&&c.Managed)c.Change(true);
-   else if(enable&&(!c.Ready||c.State!="Installed"))throw new IOException(c.Hint);
-  }catch{foreach(var move in moves)Directory.Move(move.to,move.from);throw;}
- }
 }

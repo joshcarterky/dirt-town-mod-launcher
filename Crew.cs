@@ -1,4 +1,4 @@
-// Big Crew 1.1.0 by aprismx, MIT
+﻿// Big Crew 1.1.0 by aprismx, MIT
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 [assembly: AssemblyProduct("Pitstop")]
 [assembly: AssemblyCompany("aprismx")]
 
@@ -84,10 +84,13 @@ class Crew {
     #if TESTS
     public static Process[] TestProcesses=new Process[0];
     #endif
-    public void Check() {
+    long cachedStamp; string cachedHash;
+    public void Check(bool quick=false) {
         Live=Ready=Busy=false; Code="Unavailable";Build="Unknown";State="Unchecked";Hint="";
         if(!Exists(Root)||!Exists(Game))throw new IOException("Choose the folder containing dirttown.exe.");
-        string hash=Digest(Game);
+        var stamp=File.GetLastWriteTimeUtc(Game).Ticks;
+        if(!quick||cachedHash==null||cachedStamp!=stamp){cachedHash=Digest(Game);cachedStamp=stamp;}
+        string hash=cachedHash;
         Ready=hash==GameHash;
         Build=Ready?"27535554":"Unrecognized";
         string manifest=Path.Combine(Root,@"..\..\appmanifest_5275590.acf");
@@ -142,46 +145,4 @@ class Crew {
         if(report!=lastReport){Log(report);lastReport=report;}
     }
 
-    public static void WriteVerified(string path,string previous) {
-        string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
-        string backup=temp+".bak";
-        try {
-            using(var f=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
-                f.Write(Payload,0,Payload.Length);f.Flush(true);
-            }
-            if(Digest(temp)!=Current)throw new IOException("Staged file failed verification.");
-            if(previous=="") File.Move(temp,path);
-            else {
-                if(!Owned(previous)||!Exists(path)||Digest(path)!=previous)throw new IOException("Target changed or belongs to another mod.");
-                File.Replace(temp,path,backup);
-            }
-            if(Digest(path)!=Current) {
-                if(File.Exists(backup))File.Replace(backup,path,null);
-                throw new IOException("Installed file failed verification.");
-            }
-            if(File.Exists(backup))File.Delete(backup);
-            Log("Verified "+path+" SHA256="+Current);
-        } finally {if(File.Exists(temp))File.Delete(temp);}
-    }
-    public void Change(bool remove) {
-        Check();
-        if(Busy)throw new IOException("Close all Dirt Town windows first.");
-        string a=Inspect(Proxy),b=Inspect(Plugin);
-        if(remove) {
-            if(!Owned(a)&&!Owned(b))throw new IOException("No recognized Big Crew file to remove.");
-            foreach(string path in new[]{Proxy,Plugin}) if(Owned(Inspect(path))){
-                File.Delete(path); Log("Removed "+path);
-            }
-            return;
-        }
-        if(!Ready || State=="Mod conflict")throw new IOException(Hint);
-        if(!Owned(b) && a=="" && b!="")throw new IOException("An unrecognized BigCrew.dll already exists. Check your loader first.");
-        if(Owned(b))WriteVerified(Plugin,b);
-        else if(a=="" || Owned(a))WriteVerified(Proxy,a);
-        else throw new IOException("Existing version.dll preserved. Use Export DLL for a compatible loader.");
-    }
 }
-
-
-
-

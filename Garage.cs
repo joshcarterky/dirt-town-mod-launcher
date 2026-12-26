@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -10,10 +10,12 @@ partial class Pit {
 
  void Status(){
   if(c==null)return;
-  live.Text="●   "+c.State;live.Foreground=B(c.Live||c.State=="Installed"?mint:gold);live.ToolTip=c.Hint;
-  mode.Text=c.Managed?"Big Crew    /    "+c.State:"Dirt Town    /    "+(direct?"Direct launch":"Steam");
+  bool big=lib?.Big==true;
+  live.Text="●   "+(running?.Live==true?"ACTIVE":running!=null?"Checking session":big?"Selected":"Off");
+  live.Foreground=B(running?.Live==true?mint:gold);
+  mode.Text=(big?"Big Crew":"Steam")+"    /    "+(lib?.Selected.Count??0)+" selected";
   ((TextBlock)((StackPanel)play.Content).Children[1]).Text=c.Busy?"Game running":"Play Dirt Town";play.IsEnabled=!c.Busy;play.Opacity=c.Busy?.55:1;
-  foot.Text=c.Busy?"Dirt Town is running    /    "+(c.Managed?c.Hint:"Close the game before changing mods."):"Steam build   "+c.Build+"      /      "+(lib?.mods.Count??0)+" content mods indexed      /      F5 to rescan";
+  foot.Text=c.Busy?(Tracking?"Pitstop session    /    Keep Pitstop open until the game closes.":"Dirt Town is running    /    Close the game before launch."):"Steam build   "+c.Build+"      /      Steam files read-only      /      F5 to rescan";
  }
  void Garage(){
   var s=Stack();s.VerticalAlignment=VerticalAlignment.Center;
@@ -25,9 +27,9 @@ partial class Pit {
   var banner=Box(shade,bg,0,0);banner.Background=new ImageBrush(hero){Stretch=Stretch.UniformToFill};banner.Height=282;main.Children.Add(banner);
   var head=Row(T("Big Crew",21,fg,true),live=T("Choose game",13,gold,true));var left=Stack();left.Children.Add(head);
   left.Children.Add(T("v1.1.0   /   aprismx     •     Experimental 8-player co-op",14,dim,false,7));
-  var actions=Buttons(Btn(c!=null&&c.Managed?(c.State=="Update available"?"Upgrade":"Remove"):"Install Big Crew",ChangeCrew,true),Btn("Check session",Session),Btn("Logs",()=>{Directory.CreateDirectory(Crew.Logs);Folder(Crew.Logs);}));
+  var actions=Buttons(Btn(lib?.Big==true?"Disable":"Enable Big Crew",ChangeCrew,true),Btn("Check session",Session),Btn("Logs",()=>{Directory.CreateDirectory(Crew.Logs);Folder(Crew.Logs);}));
   actions.Margin=new Thickness(-7,19,0,0);left.Children.Add(actions);
-  var right=Stack();right.Children.Add(T("Content library",21,fg,true));right.Children.Add(T(Count("Workshop")+" Workshop    /    "+Count("Local")+" local    /    "+Count("Parked")+" parked    /    "+Count("Remote")+" remote",14,dim,false,7));
+  var right=Stack();right.Children.Add(T("Content library",21,fg,true));right.Children.Add(T(Count("Workshop")+" Workshop    /    "+Count("Local")+" selected    /    "+Count("Parked")+" parked    /    "+Count("Remote")+" remote",14,dim,false,7));
   var links=Buttons(Btn("Browse library",()=>ShowPage("Library"),false,"\uE8F1"),Btn("Import mod",Import,false,"\uE710"));links.Margin=new Thickness(-7,19,0,0);right.Children.Add(links);
   var cards=new System.Windows.Controls.Primitives.UniformGrid{Columns=2};var a=Box(left);a.Margin=new Thickness(0,16,8,0);cards.Children.Add(a);var b=Box(right);b.Margin=new Thickness(8,16,0,0);cards.Children.Add(b);main.Children.Add(cards);
   var sub=Row(T("From your Workshop",19,fg,true),Btn("View all  →",()=>{filter="Workshop";query="";ShowPage("Library");},false,"",true));sub.Margin=new Thickness(0,10,0,2);main.Children.Add(sub);
@@ -45,33 +47,11 @@ partial class Pit {
   var d=new Microsoft.Win32.OpenFileDialog{Filter="Dirt Town|dirttown.exe"};
   if(d.ShowDialog()!=true)return;
   if(!GetFileName(d.FileName).Equals("dirttown.exe",StringComparison.OrdinalIgnoreCase))throw new IOException("Select dirttown.exe.");
-  game=GetDirectoryName(d.FileName);direct=true;Save();RefreshAll();
+  if(Tracking)throw new IOException("Finish the current session first.");game=GetDirectoryName(d.FileName);Save();RefreshAll();Recover();
  }
  void ClosedGame(){
+  if(Tracking)throw new IOException("Wait for the current session to finish.");
   if(c==null)throw new IOException("Choose the game in Settings first.");
-  c.Check();if(c.Busy)throw new IOException("Close Dirt Town first.");
- }
- void Launch(){
-  ClosedGame();
-  if(c.Managed&&(!c.Ready||c.State!="Installed"))throw new IOException(c.Hint+" Remove Big Crew or resolve this issue before launch.");
-  if(!direct&&!string.Equals(Crew.Discover(),game,StringComparison.OrdinalIgnoreCase))throw new IOException("Steam points to a different folder. Choose direct launch in Settings.");
-  if(direct&&!c.Ready&&!Yes("Unrecognized build. Run "+c.Game+"?"))return;
-  lib?.Scan();
-  if(confirm&&lib!=null&&lib.mods.Any(x=>x.issue!=""&&x.source!="Parked")&&!Yes("Some content needs review. See Library → Issues. Launch anyway?"))return;
-  if(backup){RequireLibrary();lib.Backup();}
-  if(direct)Process.Start(new ProcessStartInfo(c.Game){WorkingDirectory=game,UseShellExecute=false});else Open("steam://rungameid/5275590");
-  if(mini)WindowState=WindowState.Minimized;
- }
- void ChangeCrew(){
-  ClosedGame();bool remove=c.Managed&&c.State!="Update available";
-  if(!remove&&(!c.Ready||c.State=="Existing DLL"||c.State=="Mod conflict"))throw new IOException(c.Hint);
-  if(!Yes((remove?"Remove recognized Big Crew files from":"Install experimental Big Crew 1.1.0 in")+" "+game+"?\n\nBack up your saves first. All players need matching versions. Never combine player-limit mods."))return;
-  c.Change(remove);RefreshAll();
- }
- void Session(){
-  if(c==null){Browse();return;}c.Check();Status();
-  var msg=c.State+"\n\n"+c.Hint;
-  if(c.Code=="Unavailable")Info(msg);else if(Yes(msg+"\n\nCopy Big Crew comparison code?\n"+c.Code))Copy(c.Code);
+  c.Check(true);if(c.Busy)throw new IOException("Close Dirt Town first.");
  }
 }
-

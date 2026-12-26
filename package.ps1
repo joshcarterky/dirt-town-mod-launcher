@@ -18,7 +18,9 @@ if($SmokeTest){
   if($p.ExitCode -ne 0 -or (Get-FileHash "$dir\Pitstop.exe").Hash -ne (Get-FileHash Pitstop.exe).Hash){throw "Install test failed"}
   "PASS installer pass $pass"
  }
- $p=Start-Process -FilePath "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES' -WindowStyle Hidden -Wait -PassThru
+ if(!(Test-Path "$dir\Docs\README.txt") -or !(Test-Path "$dir\Docs\LICENSE.txt") -or (Get-ChildItem $dir -File).Count -ne 1){throw "Unexpected install layout"}
+ "PASS only Pitstop.exe at root, Docs and Uninstall separated"
+ $p=Start-Process -FilePath "$dir\Uninstall\unins000.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES' -WindowStyle Hidden -Wait -PassThru
  if($p.ExitCode -ne 0 -or (Test-Path "$dir\Pitstop.exe")){throw "Uninstall test failed"}
  "PASS uninstall"
 }

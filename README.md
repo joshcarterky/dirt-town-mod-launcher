@@ -1,4 +1,4 @@
-# Pitstop for Dirt Town
+﻿# Pitstop for Dirt Town
 
 A Dirt Town mod launcher for Windows with local mod profiles, Workshop inventory, save backups and Big Crew 1.1.0 support.
 
@@ -14,9 +14,15 @@ Close the game before changing mods. Back up saves first. Big Crew is experiment
 
 See [the player guide](README.txt) and [design research](RESEARCH.md).
 
+## Steam and mod isolation
+
+Pitstop reads the installed Steam game. Enabling mods or choosing a profile saves a selection. Click **Play Dirt Town** to stage those mods for the session. Standard play uses Steam. Experimental Big Crew uses a separate local runtime built from the supported Steam files, with about 332 MiB of cache space. Keep Steam running. Check session verifies activation.
+
+Pitstop returns its temporary content folders to storage after Dirt Town exits. Existing game content, Steam files and Workshop folders stay in place. Earlier permanent installs are left untouched. See the player guide for migration and crash recovery.
+
 ## Import and share mods
 
-Drop a trusted Dirt Town content ZIP, mod folder or mod.toml onto Pitstop. Review the contents, confirm the import and choose **Library → Parked → Deploy**. Extract 7z and RAR archives first. Native loaders require separate installation.
+Drop a trusted Dirt Town content ZIP, mod folder or mod.toml onto Pitstop. Review the contents, confirm the import and choose **Library → Parked → Enable**. Extract 7z and RAR archives first. Native loaders require separate installation.
 
 Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in your own pack. Review your files and redistribution rights before sharing. **Upload** opens a community post draft or publishes a release to your own public pitstop-packs repository through GitHub CLI after confirmation.
 
@@ -27,7 +33,7 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
 2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
 3. On a machine with the supported game, run `Start-Process ./Tests.exe -ArgumentList '--test' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
-4. For a release, use the assembly version in Crew.cs and matching tag such as v1.1.0. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.3.0. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 
