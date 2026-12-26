@@ -1,0 +1,15 @@
+*
+!/.gitignore
+!/README.md
+!/README.txt
+!/LICENSE.txt
+!/RESEARCH.md
+!/*.cs
+!/app.manifest
+!/Setup.iss
+!/build.ps1
+!/package.ps1
+!/hero.png
+!/pit.ico
+!/BigCrew.dll
+

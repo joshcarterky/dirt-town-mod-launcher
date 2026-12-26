@@ -1,0 +1,24 @@
+# Pitstop for Dirt Town
+
+A Windows launcher for Dirt Town with local content profiles, Workshop inventory, save backups and Big Crew 1.1.0 support.
+
+![Original Pitstop artwork](hero.png)
+
+## Install
+
+Choose **Pitstop-Setup-x64.exe** for a per-user installation with a Start menu shortcut, or extract **Pitstop-Portable-x64.zip** outside the game folder. Requires Windows 10 or later, x64 and .NET Framework 4.8. The binaries are unsigned.
+
+Close the game before changing mods. Back up saves first. Big Crew is experimental and requires Steam build 27535554. Never combine player-limit mods. Workshop and remote folders are read-only in Pitstop. Use Dirt Town to check which content is enabled.
+
+See [the player guide](README.txt) and [design research](RESEARCH.md).
+
+## Build and release
+
+1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
+2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
+3. On a machine with the supported game, run `Start-Process ./Tests.exe -ArgumentList '--test' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.1.0. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+
+The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
+
+Big Crew by aprismx is bundled under its [MIT license](LICENSE.txt). Pitstop is an unofficial fan project.
