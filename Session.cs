@@ -75,7 +75,7 @@ partial class Pit {
   if(!ProcessOpen("steam"))throw new IOException("Start Steam and sign in first.");
   library.Scan();bool big=library.Big;
   if(big&&!source.Ready)throw new IOException("Big Crew requires build 27535554. Disable it for the Steam launch.");
-  if(!big&&source.Managed)throw new IOException("An older Big Crew installation is in your Steam folder. Pitstop will leave it untouched. Remove it with the original installer before standard play.");
+  if(!big&&source.Managed)throw new IOException("An older Big Crew installation is in your Steam folder. The launcher will leave it untouched. Remove it with the original installer before standard play.");
   if(confirm&&library.mods.Any(x=>x.issue!=""&&x.source!="Parked")&&!Yes("Some content needs review. See Library → Issues. Launch anyway?"))return;
   Work("Preparing Dirt Town",async ()=>{
    var runtime=new LaunchImage(app);
@@ -108,7 +108,7 @@ partial class Pit {
  }
  void Session(){
   if(c==null){Browse();return;}
-  if(running==null){Info(lib?.Big==true?"Big Crew is selected for your next Pitstop launch.":"Big Crew is off. Steam game files are read-only.");return;}
+  if(running==null){Info(lib?.Big==true?"Big Crew is selected for your next launch.":"Big Crew is off. Steam game files are read-only.");return;}
   running.Check();Status();
   var msg=running.State+"\n\n"+running.Hint;
   if(!running.Busy||running.State=="Installed")msg="Waiting for the private game process. If Steam started its original copy, Big Crew is not active.";

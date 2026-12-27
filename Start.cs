@@ -14,6 +14,14 @@ partial class Pit {
    if(!args.Contains("--test"))return;
    {
     Crew.Logs=Combine(app=Combine(GetTempPath(),"PitstopTest-"+Guid.NewGuid().ToString("N")),"Logs");
+    if(args.Contains("--isolated")){
+     string source=Environment.GetEnvironmentVariable("GAME");
+     if(!File.Exists(source)||!GetFileName(source).Equals("dirttown.exe",StringComparison.OrdinalIgnoreCase))
+      throw new IOException("Set GAME to the supported dirttown.exe.");
+     data=Combine(app,"accounts");
+     var accountRoot=Directory.CreateDirectory(Combine(data,"1")).FullName;
+     File.WriteAllLines(config,new[]{GetDirectoryName(GetFullPath(source)),accountRoot});
+    }
     var window=new Pit();window.timer.Stop();window.Width=1130;window.Height=842;
     var dock=(UIElement)window.Content;window.Content=null;window.Content=new Border{Child=dock,Background=B(bg)};
     foreach(var screen in new[]{"Garage","Library","Packs","Settings","Profiles","Backups"}){
@@ -27,7 +35,7 @@ partial class Pit {
    }
 #else
    using(var mutex=new System.Threading.Mutex(true,@"Local\Pitstop.DirtTown",out var first)){
-    if(!first){MessageBox.Show("Pitstop is already running.");return;}
+    if(!first){MessageBox.Show("Dirt Town Mod Launcher is already running.");return;}
     new Application().Run(new Pit());
    }
 #endif
@@ -35,7 +43,7 @@ partial class Pit {
 #if TESTS
    File.WriteAllText("test.log",ex.ToString());Environment.ExitCode=1;
 #else
-   MessageBox.Show(ex.Message,"Pitstop");
+   MessageBox.Show(ex.Message,"Dirt Town Mod Launcher");
 #endif
   }
  }
@@ -87,7 +95,14 @@ partial class Pit {
   var release=new Release{tag_name="v"+DisplayVersion,assets=new[]{asset}};
   Check(release.Upgrade()==null,"skip current release");
   release.tag_name="v99.0.0";Check(release.Upgrade()==asset,"new stable release accepted");
+  Check(asset.browser_download_url=="https://github.com/joshcarterky/dirt-town-mod-launcher/releases/download/v99.0.0/Pitstop-Setup-x64.exe","canonical release URL");
+  var goodUrl=asset.browser_download_url;
+  asset.browser_download_url=goodUrl.Replace("/dirt-town-mod-launcher/","/pitstop/");
+  Block(()=>release.Upgrade(),"renamed client rejects the former repository");
+  asset.browser_download_url=goodUrl;
   string fixture=Combine(tmp,"fixture.bin");File.WriteAllBytes(fixture,Crew.Payload);asset.Verify(fixture);
+  asset.size++;Block(()=>asset.Verify(fixture),"wrong update size blocked");asset.size--;
+  release.draft=true;Block(()=>release.Upgrade(),"draft update blocked");release.draft=false;
   asset.digest="sha256:"+new string('0',64);Block(()=>asset.Verify(fixture),"altered update blocked");
   asset.browser_download_url="https://example.com/other";Block(()=>release.Upgrade(),"unexpected download URL blocked");
   release.prerelease=true;Block(()=>release.Upgrade(),"preview release blocked");

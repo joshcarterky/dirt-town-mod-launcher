@@ -14,7 +14,7 @@ sealed class LaunchImage {
  public static void Separate(string source,string output){
   Library.Guard(source);Library.Guard(output);
   if(Inside(output,source)||Inside(source,output)||string.Equals(GetFullPath(source).TrimEnd('\\'),GetFullPath(output).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))
-   throw new IOException("The Steam game folder must be separate from Pitstop data.");
+   throw new IOException("The Steam game folder must be separate from Launcher data.");
  }
  static void Plain(string path){
   if(File.Exists(path)&&Library.Linked(path))throw new IOException("Linked file blocked: "+path);
@@ -23,7 +23,7 @@ sealed class LaunchImage {
   Separate(source.Root,Root);source.Check();
   if(source.Busy||!source.Ready)throw new IOException("Close Dirt Town and verify Steam build 27535554 before using Big Crew.");
   if(source.State=="Mod conflict"||source.State=="Existing DLL"||source.Managed)
-   throw new IOException("An existing loader or player-limit mod was detected. Pitstop needs an unmodified Steam source for Big Crew. No Steam files were changed.");
+   throw new IOException("An existing loader or player-limit mod was detected. The launcher needs an unmodified Steam source for Big Crew. No Steam files were changed.");
   var expected=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"dirttown.exe","steam_api64.dll","data.pack","THIRD-PARTY-LICENSES.md"};
   foreach(var f in Library.Files(Combine(source.Root,"shaders")))
    if(GetExtension(f).Equals(".dxil",StringComparison.OrdinalIgnoreCase))expected.Add(f.Substring(source.Root.Length+1));

@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 
 partial class Pit {
- const string Repository="joshcarterky/pitstop";
+ const string Repository="joshcarterky/dirt-town-mod-launcher";
  const string ReleasePage="https://github.com/"+Repository+"/releases";
  const string SetupAsset="Pitstop-Setup-x64.exe";
  static readonly Version CurrentVersion=typeof(Pit).Assembly.GetName().Version;
@@ -45,8 +45,9 @@ partial class Pit {
   if(checking){if(!silent)Info("Already checking GitHub.");return;}
   checking=true;
   try{
+   ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
    using(var http=new HttpClient{Timeout=TimeSpan.FromSeconds(60),MaxResponseContentBufferSize=67108864}){
-    http.DefaultRequestHeaders.UserAgent.ParseAdd("Pitstop/"+DisplayVersion);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("DirtTownModLauncher/"+DisplayVersion);
     var response=await http.GetAsync("https://api.github.com/repos/"+Repository+"/releases/latest");
     if(response.StatusCode==HttpStatusCode.NotFound){
      if(!silent&&Yes("No public release is available. Open GitHub Releases in your browser?"))Open(ReleasePage);
@@ -56,8 +57,8 @@ partial class Pit {
     var release=new JavaScriptSerializer().Deserialize<Release>(await response.Content.ReadAsStringAsync());
     var asset=release.Upgrade();
     if(!IsVisible||packing||Tracking)return;
-    if(asset==null){if(!silent)Info("Pitstop "+DisplayVersion+" is up to date.");return;}
-    if(!Yes("Download Pitstop "+release.tag_name+" from "+Repository+" on GitHub?\n\nAfter verification, Pitstop will close and open Windows Setup. The setup is unsigned. A portable copy will stay in place."))return;
+    if(asset==null){if(!silent)Info("Dirt Town Mod Launcher "+DisplayVersion+" is up to date.");return;}
+    if(!Yes("Download Dirt Town Mod Launcher "+release.tag_name+" from "+Repository+" on GitHub?\n\nAfter verification, the launcher will close and open Windows Setup. The setup is unsigned. A portable copy will stay in place."))return;
     var bytes=await http.GetByteArrayAsync(asset.browser_download_url);
     var dir=Path.Combine(app,"Updates",Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(dir);

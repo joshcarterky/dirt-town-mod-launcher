@@ -15,7 +15,7 @@ partial class Pit {
   live.Foreground=B(running?.Live==true?mint:gold);
   mode.Text=(big?"Big Crew":"Steam")+"    /    "+(lib?.Selected.Count??0)+" selected";
   ((TextBlock)((StackPanel)play.Content).Children[1]).Text=c.Busy?"Game running":"Play Dirt Town";play.IsEnabled=!c.Busy;play.Opacity=c.Busy?.55:1;
-  foot.Text=c.Busy?(Tracking?"Pitstop session    /    Keep Pitstop open until the game closes.":"Dirt Town is running    /    Close the game before launch."):"Steam build   "+c.Build+"      /      Steam files read-only      /      F5 to rescan";
+  foot.Text=c.Busy?(Tracking?"Modded session    /    Keep the launcher open until the game closes.":"Dirt Town is running    /    Close the game before launch."):"Steam build   "+c.Build+"      /      Steam files read-only      /      F5 to rescan";
  }
  void Garage(){
   var s=Stack();s.VerticalAlignment=VerticalAlignment.Center;

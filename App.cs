@@ -34,7 +34,7 @@ partial class Pit : Window {
  static StackPanel Pair(string a,string b){
   var s=Stack();s.VerticalAlignment=VerticalAlignment.Center;s.Children.Add(T(a,16,fg,true));s.Children.Add(T(b,13,dim,false,4));return s;
  }
- void Run(Action action){try{action();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Pitstop",MessageBoxButton.OK,MessageBoxImage.Warning);}}
+ void Run(Action action){try{action();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Dirt Town Mod Launcher",MessageBoxButton.OK,MessageBoxImage.Warning);}}
  Button Btn(string s,Action act,bool primary=false,string icon="",bool flat=false){
   var p=Stack(true);p.VerticalAlignment=VerticalAlignment.Center;p.HorizontalAlignment=HorizontalAlignment.Center;
   string color=primary?bg:flat?dim:fg;
@@ -59,8 +59,8 @@ partial class Pit : Window {
  }
  static void Open(string path)=>Process.Start(new ProcessStartInfo(path){UseShellExecute=true});
  static void Folder(string path){if(!Directory.Exists(path))throw new IOException("Folder not found: "+path);Open(path);}
- bool Yes(string msg)=>MessageBox.Show(this,msg,"Pitstop",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
- void Info(string msg)=>MessageBox.Show(this,msg,"Pitstop");
+ bool Yes(string msg)=>MessageBox.Show(this,msg,"Dirt Town Mod Launcher",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
+ void Info(string msg)=>MessageBox.Show(this,msg,"Dirt Town Mod Launcher");
  void Copy(string text){Clipboard.SetText(text);foot.Text="Copied to clipboard";}
  void Save(){Directory.CreateDirectory(app);File.WriteAllLines(config,new[]{game,account,backup.ToString(),mini.ToString(),"False",confirm.ToString(),watch.ToString(),autoUpdate.ToString()});}
  string[] Accounts()=>Directory.Exists(data)?Directory.GetDirectories(data).Where(d=>ulong.TryParse(GetFileName(d),out _)).OrderByDescending(Directory.GetLastWriteTimeUtc).ToArray():new string[0];
@@ -71,15 +71,15 @@ partial class Pit : Window {
  }
  [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int key,ref int value,int size);
  public Pit(){
-  Title="Pitstop   /   Dirt Town Mod Launcher";FontFamily=new FontFamily("Segoe UI");Background=B(bg);Foreground=B(fg);
+  Title="Dirt Town Mod Launcher";FontFamily=new FontFamily("Segoe UI");Background=B(bg);Foreground=B(fg);
   Width=Math.Min(1130,SystemParameters.WorkArea.Width);Height=Math.Min(842,SystemParameters.WorkArea.Height);MinWidth=Math.Min(930,Width);MinHeight=550;WindowStartupLocation=WindowStartupLocation.CenterScreen;
   SourceInitialized+=(o,e)=>{int on=1;DwmSetWindowAttribute(new System.Windows.Interop.WindowInteropHelper(this).Handle,20,ref on,4);};
   hero=Bitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream("hero"),2000);
   var dock=new DockPanel{Margin=new Thickness(30,0,30,0)};Content=dock;
   var mark=T("///",28,gold,true);mark.FontFamily=new FontFamily("Arial Black");mark.FontStyle=FontStyles.Italic;
-  var brand=T("  PITSTOP",20,fg,true);brand.FontFamily=new FontFamily("Arial Black");
+  var brand=T("DIRT TOWN\nMOD LAUNCHER",14,fg,true);brand.Margin=new Thickness(12,0,0,0);brand.FontFamily=new FontFamily("Arial Black");
   nav=Stack(true);var top=Row(Buttons(mark,brand),nav);top.Height=77;DockPanel.SetDock(top,Dock.Top);dock.Children.Add(top);
-  foot=T("",12,dim);var bar=Row(foot,T("PITSTOP    /    "+DisplayVersion,11,dim,true));bar.Height=42;DockPanel.SetDock(bar,Dock.Bottom);dock.Children.Add(bar);
+  foot=T("",12,dim);var bar=Row(foot,T("VERSION    /    "+DisplayVersion,11,dim,true));bar.Height=42;DockPanel.SetDock(bar,Dock.Bottom);dock.Children.Add(bar);
   main=Stack();scroll=new ScrollViewer{Content=main,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};dock.Children.Add(scroll);
   var prefs=File.Exists(config)?File.ReadAllLines(config):new string[0];
   game=prefs.ElementAtOrDefault(0);if(!File.Exists(Combine(game??"","dirttown.exe")))game=Crew.Discover();

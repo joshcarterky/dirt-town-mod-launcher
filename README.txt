@@ -1,4 +1,4 @@
-﻿PITSTOP 1.3.0   /   Unofficial Dirt Town mod launcher
+﻿Dirt Town Mod Launcher 1.3.2
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -8,10 +8,12 @@ Uninstall through Windows Installed apps. Profiles, backups and mods stay in pla
 
 UPDATES
 Settings > Check for updates checks the latest public GitHub release.
+https://github.com/joshcarterky/dirt-town-mod-launcher/releases/latest
+Setup retains the Pitstop filenames and existing Windows settings folders.
 Check on startup is optional and off by default. Downloads need confirmation.
-Pitstop compares the installer size and SHA-256 with the release metadata.
+Dirt Town Mod Launcher compares the installer size and SHA-256 with the release metadata.
 This checks file integrity and relies on the GitHub repository being trusted.
-The installer opens after Pitstop exits. Portable copies stay in place.
+The installer opens after Dirt Town Mod Launcher exits. Portable copies stay in place.
 
 FIRST RUN
 1. Check the game and player folders in Settings. The default is the most recently
@@ -24,7 +26,7 @@ FIRST RUN
    Allow roughly 332 MiB for this cache. The same player saves are used.
 5. At the main menu use Check session to verify Big Crew. ACTIVE requires a
    matching live signal. Steam may redirect launches to the original game.
-   If activation fails, exit the game. Pitstop never falls back to modifying
+   If activation fails, exit the game. Dirt Town Mod Launcher never falls back to modifying
    the original. Never combine player-limit mods. Match builds with your crew.
 
 SESSION STORAGE
@@ -32,18 +34,18 @@ A fresh install puts Pitstop.exe at %LOCALAPPDATA%\Programs\Pitstop with Docs
 and Uninstall subfolders. User settings and data are separate in
 %LOCALAPPDATA%\Pitstop under Backups, Cache, Packs, Profiles, Sessions and
 Updates as needed. Cache is local game data. Do not redistribute it.
-With Pitstop and the game closed, the Cache folder can be removed to reclaim
+With Dirt Town Mod Launcher and the game closed, the Cache folder can be removed to reclaim
 space. It is rebuilt next time you play with Big Crew.
 
 Play temporarily moves only selected, parked mod folders into the player's
-AppData mods directory using session-specific names. Closing Pitstop during
+AppData mods directory using session-specific names. Closing Dirt Town Mod Launcher during
 a modded session minimizes it for cleanup. Wait for the game to exit and
-Pitstop to finish before launching elsewhere. After a forced shutdown, reopen
-Pitstop with the game closed and the same player selected to recover.
+Dirt Town Mod Launcher to finish before launching elsewhere. After a forced shutdown, reopen
+Dirt Town Mod Launcher with the game closed and the same player selected to recover.
 Game saves, settings and Workshop subscriptions remain shared with Steam play.
 
 UPGRADING FROM 1.2 OR EARLIER
-Pitstop leaves previously installed DLLs and previously deployed local mods
+Dirt Town Mod Launcher leaves previously installed DLLs and previously deployed local mods
 alone. Existing player mods appear as Game and are controlled in Dirt Town.
 Use the original installer to remove an old Big Crew install if needed.
 Re-import former local content after moving the original out of the game's
@@ -77,7 +79,7 @@ Upload > Start post opens a draft. Sign in on GitHub, attach a ZIP up to
 Upload ZIP requires GitHub CLI installed in Program Files and gh auth login.
 After confirmation it creates a public pitstop-packs repository on your
 account if needed, uploads the selected ZIP as a release and copies the link.
-You may then post the link to the Pitstop community. Review the whole ZIP
+You may then post the link to the Dirt Town Mod Launcher community. Review the whole ZIP
 for private files before uploading. No game or launcher credentials are needed.
 
 PROFILES

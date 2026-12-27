@@ -11,7 +11,7 @@ partial class Pit {
  void Head(string title,string sub,params Button[] actions){
   main.Children.Add(Row(T(title,30,fg,true),Buttons(actions)));var line=T(sub,14,dim,false,7);line.TextWrapping=TextWrapping.Wrap;main.Children.Add(line);
  }
- void RequireLibrary(){if(lib==null)throw new IOException("Start Dirt Town once to create your player folder, then restart Pitstop.");}
+ void RequireLibrary(){if(lib==null)throw new IOException("Start Dirt Town once to create your player folder, then restart Dirt Town Mod Launcher.");}
  TextBox Input(string text)=>new TextBox{Text=text,Padding=new Thickness(12,8,12,8),Background=B(card),Foreground=B(fg),CaretBrush=B(gold),BorderBrush=B(soft),FontSize=15,VerticalContentAlignment=VerticalAlignment.Center};
  void LibraryPage(){
   Head("Mod library","Enable mods for the next launch. Existing game and Workshop content stays in place.",Btn("Nexus Mods ↗",()=>Open("https://www.nexusmods.com/dirttown")),Btn("Steam Workshop",Steam),Btn("Import mod",Import,true,"\uE710"));
@@ -63,7 +63,7 @@ partial class Pit {
   }))));
   main.Children.Add(Row(Row(T("Saved profiles",18,fg,true,22),Btn("Clear selection",()=>{ClosedGame();lib.Apply(new[]{"Standard"},c);RefreshAll();})),Btn("Paste profile",()=>{
    var lines=Clipboard.GetText().Replace("\r","").Trim().Split('\n');
-   if(lines.Length>500||!(lines[0]=="Standard"||lines[0]=="Big Crew 1.1.0"))throw new IOException("Copy a saved Pitstop profile first.");
+   if(lines.Length>500||!(lines[0]=="Standard"||lines[0]=="Big Crew 1.1.0"))throw new IOException("Copy a saved launcher profile first.");
    ClosedGame();if(!Yes("Apply this clipboard profile? Only the next launch selection changes.\n\n"+string.Join("\n",lines.Take(12))))return;
    lib.Apply(lines,c);RefreshAll();
   })));
@@ -91,16 +91,16 @@ partial class Pit {
   var accounts=Accounts();var choose=Buttons(Btn("Open",()=>Folder(account)));
   if(accounts.Length>1)choose.Children.Add(Btn("Next player",()=>{ClosedGame();account=accounts[(Array.IndexOf(accounts,account)+1)%accounts.Length];Save();RefreshAll();Recover();}));
   main.Children.Add(Box(Row(Pair("Player folder",account??"Start Dirt Town first"),choose)));
-  main.Children.Add(Box(Row(Pair("Pitstop data","Big Crew uses a private cache. Content mods are staged only during play."),Btn("Open folder",()=>{Directory.CreateDirectory(app);Folder(app);}))));
+  main.Children.Add(Box(Row(Pair("Launcher data","Big Crew uses a private cache. Content mods are staged only during play."),Btn("Open folder",()=>{Directory.CreateDirectory(app);Folder(app);}))));
   void Option(string title,string sub,bool value,Action<bool> set,string on="On",string off="Off"){
    main.Children.Add(Box(Row(Pair(title,sub),Btn(value?on:off,()=>{set(!value);Save();ShowPage(tab);},value)),card,15,9));
   }
-  main.Children.Add(Box(Row(Pair("Pitstop "+DisplayVersion,"Stable releases from GitHub"),Buttons(Btn("Releases",()=>Open(ReleasePage)),Btn("Check for updates",()=>CheckUpdates(false),true)))));
+  main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion,"Stable releases from GitHub"),Buttons(Btn("Releases",()=>Open(ReleasePage)),Btn("Check for updates",()=>CheckUpdates(false),true)))));
   Option("Check on startup","Contact GitHub at launch and ask before downloading an update.",autoUpdate,x=>autoUpdate=x);
   Option("Back up before launch","Stop launch if a save archive cannot be created.",backup,x=>backup=x);
   Option("Review content issues","Ask before launching with missing requirements or duplicate IDs.",confirm,x=>confirm=x);
   Option("Live session check","Check Big Crew every five seconds in the Garage.",watch,x=>watch=x);
-  Option("Minimize after launch","Keep Pitstop in the taskbar while you play.",mini,x=>mini=x);
-  main.Children.Add(Box(Row(Pair("Pitstop "+DisplayVersion+"   /   Unofficial Windows launcher","Big Crew 1.1.0 by aprismx   •   Build 27535554"),Btn("License",()=>{using(var r=new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("license")))Info(r.ReadToEnd());}))));
+  Option("Minimize after launch","Keep the launcher in the taskbar while you play.",mini,x=>mini=x);
+  main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion+"   /   Unofficial Windows launcher","Big Crew 1.1.0 by aprismx   •   Build 27535554"),Btn("License",()=>{using(var r=new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("license")))Info(r.ReadToEnd());}))));
  }
 }

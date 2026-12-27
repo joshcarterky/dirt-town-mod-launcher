@@ -47,7 +47,7 @@ partial class Pit {
   main.Children.Add(Box(Row(top,Btn("Open folder",()=>{Directory.CreateDirectory(Shelf);Folder(Shelf);},false,"\uE8B7")),card,20,20));
   var files=Directory.Exists(Shelf)?Directory.GetFiles(Shelf,"*.zip").OrderByDescending(File.GetLastWriteTimeUtc).ToArray():new string[0];
   if(files.Length==0){
-   var empty=Stack();empty.Children.Add(T("Start with a downloaded mod",19,fg,true));empty.Children.Add(T("Select a ZIP from Nexus Mods or drop it onto Pitstop. Extract 7z and RAR files first.",14,dim,false,7));
+   var empty=Stack();empty.Children.Add(T("Start with a downloaded mod",19,fg,true));empty.Children.Add(T("Select a ZIP from Nexus Mods or drop it here. Extract 7z and RAR files first.",14,dim,false,7));
    main.Children.Add(Box(Row(empty,Btn("Import mod",Import,true,"\uE896"))));
   }
   foreach(var path in files){
@@ -146,7 +146,7 @@ partial class Pit {
     if(create)await Gh("repo create "+repo+" --public --add-readme --description \"Dirt Town mod packs\"");
     var tag="pack-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6);
     var name=Pack.SafeName(GetFileNameWithoutExtension(path));
-    await Gh("release create "+tag+" \""+path+"\" --repo "+repo+" --title \""+name+"\" --notes \"Dirt Town content pack for Pitstop.\"");
+    await Gh("release create "+tag+" \""+path+"\" --repo "+repo+" --title \""+name+"\" --notes \"Dirt Town content pack for Dirt Town Mod Launcher.\"");
     var url="https://github.com/"+repo+"/releases/tag/"+tag;
     Copy(url);if(Yes("Published. Release link copied.\n\n"+url+"\n\nOpen a community post draft with the link?"))Post(path,url);
    }
