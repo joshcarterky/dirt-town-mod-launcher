@@ -96,7 +96,18 @@ partial class Pit {
    main.Children.Add(Box(Row(Pair(title,sub),Btn(value?on:off,()=>{set(!value);Save();ShowPage(tab);},value)),card,15,9));
   }
   main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion,"Stable releases from GitHub"),Buttons(Btn("Releases",()=>Open(ReleasePage)),Btn("Check for updates",()=>CheckUpdates(false),true)))));
-  Option("Check on startup","Contact GitHub at launch and ask before downloading an update.",autoUpdate,x=>autoUpdate=x);
+  var choices=Stack(true);
+  foreach(var item in new[]{(UpdateMode.Manual,"Manual"),(UpdateMode.Ask,"Ask first"),(UpdateMode.Automatic,"Automatic")}){
+   choices.Children.Add(Btn(item.Item2,()=>{
+    if(updates==item.Item1)return;
+    if(item.Item1==UpdateMode.Automatic&&!Yes("Automatically download and install stable launcher updates at startup?\n\nSetup is unsigned. The launcher verifies each download against GitHub, closes and reopens after setup. It skips updates while Dirt Town is running. Portable copies always ask first."))return;
+    var previous=updates;updates=item.Item1;
+    try{Save();}catch{updates=previous;throw;}
+    ShowPage(tab);
+   },updates==item.Item1));
+  }
+  var detail=updates==UpdateMode.Manual?"Only check when you click Check for updates.":updates==UpdateMode.Ask?"Check at startup and ask before downloading.":InstalledCopy?"Install stable updates at startup and reopen the launcher.":"Automatic for installed copies. This portable copy will ask first.";
+  main.Children.Add(Box(Row(Pair("Auto-update",detail),choices),card,15,9));
   Option("Back up before launch","Stop launch if a save archive cannot be created.",backup,x=>backup=x);
   Option("Review content issues","Ask before launching with missing requirements or duplicate IDs.",confirm,x=>confirm=x);
   Option("Live session check","Check the 8-player mod every five seconds in the Garage.",watch,x=>watch=x);

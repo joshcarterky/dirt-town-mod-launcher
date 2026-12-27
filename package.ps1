@@ -14,8 +14,11 @@ if($SmokeTest){
  $dir=Join-Path $PSScriptRoot ("dist\smoke-"+[guid]::NewGuid().ToString("N"))
  $argsList=@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS','/TASKS=""',('/DIR="'+$dir+'"'))
  foreach($pass in 1,2){
+  if($pass -eq 2){$argsList+='/PITSTOPUPDATE=1'}
   $p=Start-Process -FilePath .\dist\Setup-Test.exe -ArgumentList $argsList -WindowStyle Hidden -Wait -PassThru
   if($p.ExitCode -ne 0 -or (Get-FileHash "$dir\Pitstop.exe").Hash -ne (Get-FileHash Pitstop.exe).Hash){throw "Install test failed"}
+  if((Test-Path "$dir\Docs\restart-check.txt") -ne ($pass -eq 2)){throw "Unexpected automatic restart behavior"}
+  if($pass -eq 2){Remove-Item -LiteralPath "$dir\Docs\restart-check.txt"; "PASS only automatic update requests a restart"}
   "PASS installer pass $pass"
  }
  if(!(Test-Path "$dir\Docs\README.txt") -or !(Test-Path "$dir\Docs\LICENSE.txt") -or (Get-ChildItem $dir -File).Count -ne 1){throw "Unexpected install layout"}

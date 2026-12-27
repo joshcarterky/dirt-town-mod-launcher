@@ -14,7 +14,21 @@ partial class Pit {
  const string SetupAsset="Pitstop-Setup-x64.exe";
  static readonly Version CurrentVersion=typeof(Pit).Assembly.GetName().Version;
  static readonly string DisplayVersion=CurrentVersion.ToString(3);
- bool autoUpdate,checking;
+ enum UpdateMode { Manual, Ask, Automatic }
+ UpdateMode updates;
+ bool checking;
+ static UpdateMode ReadUpdates(string[] prefs)=>prefs.ElementAtOrDefault(7)!="True"?UpdateMode.Manual:
+  prefs.ElementAtOrDefault(8)=="True"?UpdateMode.Automatic:UpdateMode.Ask;
+ static bool InstalledCopy=>string.Equals(typeof(Pit).Assembly.Location,
+  Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Pitstop","Pitstop.exe"),StringComparison.OrdinalIgnoreCase);
+ static bool Unattended(UpdateMode choice,bool startup,bool installed)=>startup&&installed&&choice==UpdateMode.Automatic;
+ static bool CanContinue(UpdateMode original,UpdateMode current,bool startup,bool busy)=>
+  !busy&&(!startup||(original!=UpdateMode.Manual&&original==current));
+ const string AutomaticArgs="/SILENT /NORESTART /PITSTOPUPDATE=1";
+ void StartupUpdates(object sender,EventArgs e){
+  ContentRendered-=StartupUpdates;
+  if(updates!=UpdateMode.Manual&&!Environment.GetCommandLineArgs().Contains("--updated"))CheckUpdates(true);
+ }
  public class Asset {
   public string name{get;set;}
   public string digest{get;set;}
@@ -43,12 +57,23 @@ partial class Pit {
  }
  async void CheckUpdates(bool silent){
   if(checking){if(!silent)Info("Already checking GitHub.");return;}
+  var original=updates;
+  bool automatic=Unattended(original,silent,InstalledCopy);
+  bool Ready(){
+   bool busy=!IsVisible||packing||Tracking||ProcessOpen("dirttown")||
+    (automatic&&(tab!="Garage"||!IsEnabled||!IsActive));
+   if(busy&&IsVisible&&!silent)Info("Close Dirt Town and finish any mod changes before updating.");
+   return CanContinue(original,updates,silent,busy);
+  }
   checking=true;
+  string pending=null;
   try{
+   if(!Ready())return;
    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
    using(var http=new HttpClient{Timeout=TimeSpan.FromSeconds(60),MaxResponseContentBufferSize=67108864}){
     http.DefaultRequestHeaders.UserAgent.ParseAdd("DirtTownModLauncher/"+DisplayVersion);
-    var response=await http.GetAsync("https://api.github.com/repos/"+Repository+"/releases/latest");
+    using(var response=await http.GetAsync("https://api.github.com/repos/"+Repository+"/releases/latest")){
+    if(!Ready())return;
     if(response.StatusCode==HttpStatusCode.NotFound){
      if(!silent&&Yes("No public release is available. Open GitHub Releases in your browser?"))Open(ReleasePage);
      return;
@@ -56,22 +81,32 @@ partial class Pit {
     response.EnsureSuccessStatusCode();
     var release=new JavaScriptSerializer().Deserialize<Release>(await response.Content.ReadAsStringAsync());
     var asset=release.Upgrade();
-    if(!IsVisible||packing||Tracking)return;
     if(asset==null){if(!silent)Info("Dirt Town Mod Launcher "+DisplayVersion+" is up to date.");return;}
-    if(!Yes("Download Dirt Town Mod Launcher "+release.tag_name+" from "+Repository+" on GitHub?\n\nAfter verification, the launcher will close and open Windows Setup. The setup is unsigned. A portable copy will stay in place."))return;
+    if(!automatic&&!Yes("Download Dirt Town Mod Launcher "+release.tag_name+" from "+Repository+" on GitHub?\n\nAfter verification, the launcher will close and open Windows Setup. The setup is unsigned. A portable copy will stay in place."))return;
+    foot.Text="Downloading "+release.tag_name+" from GitHub…";
     var bytes=await http.GetByteArrayAsync(asset.browser_download_url);
+    if(!Ready())return;
     var dir=Path.Combine(app,"Updates",Guid.NewGuid().ToString("N"));
+    Library.Guard(dir);
     Directory.CreateDirectory(dir);
     var file=Path.Combine(dir,SetupAsset);
-    using(var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))stream.Write(bytes,0,bytes.Length);
+    using(var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None)){pending=file;stream.Write(bytes,0,bytes.Length);}
     using(var held=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.Read)){
      asset.Verify(file);
-     if(!IsVisible||packing||Tracking)return;
-     Process.Start(new ProcessStartInfo(file){WorkingDirectory=dir,UseShellExecute=false});
+     if(!Ready())return;
+     using(var setup=Process.Start(new ProcessStartInfo(file,automatic?AutomaticArgs:""){WorkingDirectory=dir,UseShellExecute=false})){
+      if(setup==null)throw new IOException("Windows could not start Setup.");
+     }
+     pending=null;
      Application.Current.Shutdown();
     }
+    }
    }
-  }catch(Exception ex){if(IsVisible&&!silent)Info("Update check failed.\n"+ex.Message);}
-  finally{checking=false;}
+  }catch(Exception ex){if(IsVisible&&(!silent||pending!=null))Info("Update check failed.\n"+ex.Message);}
+  finally{
+   checking=false;
+   if(pending!=null)try{File.Delete(pending);}catch(IOException){}catch(UnauthorizedAccessException){}
+   if(foot.Text.StartsWith("Downloading "))foot.Text="Update postponed. Use Settings to try again.";
+  }
  }
 }

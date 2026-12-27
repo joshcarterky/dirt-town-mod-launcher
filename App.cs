@@ -62,7 +62,7 @@ partial class Pit : Window {
  bool Yes(string msg)=>MessageBox.Show(this,msg,"Dirt Town Mod Launcher",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
  void Info(string msg)=>MessageBox.Show(this,msg,"Dirt Town Mod Launcher");
  void Copy(string text){Clipboard.SetText(text);foot.Text="Copied to clipboard";}
- void Save(){Directory.CreateDirectory(app);File.WriteAllLines(config,new[]{game,account,backup.ToString(),mini.ToString(),"False",confirm.ToString(),watch.ToString(),autoUpdate.ToString()});}
+ void Save(){Directory.CreateDirectory(app);File.WriteAllLines(config,new[]{game,account,backup.ToString(),mini.ToString(),"False",confirm.ToString(),watch.ToString(),(updates!=UpdateMode.Manual).ToString(),(updates==UpdateMode.Automatic).ToString()});}
  string[] Accounts()=>Directory.Exists(data)?Directory.GetDirectories(data).Where(d=>ulong.TryParse(GetFileName(d),out _)).OrderByDescending(Directory.GetLastWriteTimeUtc).ToArray():new string[0];
  void Scan(){
   thumbs.Clear();c=null;lib=null;
@@ -90,8 +90,8 @@ partial class Pit : Window {
   ShowPage("Garage");
   if(warning!=null)ContentRendered+=(o,e)=>Info(warning);
   timer.Tick+=(o,e)=>Tick();
-  autoUpdate=prefs.ElementAtOrDefault(7)=="True";
-  ContentRendered+=(o,e)=>{if(autoUpdate)CheckUpdates(true);};
+  updates=ReadUpdates(prefs);
+  ContentRendered+=StartupUpdates;
   timer.Start();
   PreviewKeyDown+=(o,e)=>{if(!packing&&e.Key==System.Windows.Input.Key.F5)Run(RefreshAll);};
   AllowDrop=true;

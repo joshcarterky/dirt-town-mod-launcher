@@ -168,6 +168,19 @@ partial class Pit {
   File.WriteAllText(privateGame.Proxy,"foreign");
   Block(()=>cache.Prepare(c),"foreign cache DLL refused");
   Check(File.ReadAllText(privateGame.Proxy)=="foreign","foreign cache bytes preserved");
+  var legacyPrefs=new string[8];
+  Check(ReadUpdates(legacyPrefs)==UpdateMode.Manual,"default manual updates");
+  legacyPrefs[7]="True";
+  Check(ReadUpdates(legacyPrefs)==UpdateMode.Ask,"previous startup checks still prompt");
+  foreach(var choice in new[]{UpdateMode.Manual,UpdateMode.Ask,UpdateMode.Automatic}){
+   updates=choice;Save();
+   Check(ReadUpdates(File.ReadAllLines(config))==choice,"update choice saved: "+choice);
+   Check(!Unattended(choice,false,true)&&!Unattended(choice,true,false),"manual and portable updates prompt: "+choice);
+   Check(Unattended(choice,true,true)==(choice==UpdateMode.Automatic),"unattended opt-in: "+choice);
+  }
+  Check(!CanContinue(UpdateMode.Automatic,UpdateMode.Manual,true,false),"cancel after disabling automatic updates");
+  Check(!CanContinue(UpdateMode.Automatic,UpdateMode.Automatic,true,true),"skip update when busy");
+  Check(CanContinue(UpdateMode.Automatic,UpdateMode.Automatic,true,false),"automatic update when idle");
   var asset=new Asset{name=SetupAsset,browser_download_url=ReleasePage+"/download/v99.0.0/"+SetupAsset,size=Crew.Payload.Length,digest="sha256:"+Crew.Current};
   var release=new Release{tag_name="v"+DisplayVersion,assets=new[]{asset}};
   Check(release.Upgrade()==null,"skip current release");

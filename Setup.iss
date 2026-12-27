@@ -45,8 +45,33 @@ Name: "{userprograms}\Dirt Town Mod Launcher"; Filename: "{app}\Pitstop.exe"
 Name: "{userdesktop}\Dirt Town Mod Launcher"; Filename: "{app}\Pitstop.exe"; Tasks: desktopicon
 [Run]
 Filename: "{app}\Pitstop.exe"; Description: "Open Dirt Town Mod Launcher"; Flags: nowait postinstall skipifsilent
+#ifdef SmokeTest
+Filename: "{cmd}"; WorkingDir: "{app}\Docs"; Parameters: "/D /C echo updated>restart-check.txt"; Flags: runhidden waituntilterminated skipifnotsilent; Check: IsLauncherUpdate
+#else
+Filename: "{app}\Pitstop.exe"; Parameters: "--updated"; Flags: nowait skipifnotsilent; Check: IsLauncherUpdate
+#endif
 
 [Code]
+function IsLauncherUpdate(): Boolean;
+begin
+  Result := ExpandConstant('{param:PITSTOPUPDATE|0}') = '1';
+end;
+
+#ifndef SmokeTest
+function InitializeSetup(): Boolean;
+var
+  Attempt: Integer;
+begin
+  Result := True;
+  if IsLauncherUpdate() then
+    for Attempt := 1 to 100 do begin
+      if not CheckForMutexes('Local\Pitstop.DirtTown') then
+        Break;
+      Sleep(100);
+    end;
+end;
+#endif
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';

@@ -1,4 +1,4 @@
-﻿Dirt Town Mod Launcher 1.4.1
+﻿Dirt Town Mod Launcher 1.4.2
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -10,7 +10,11 @@ UPDATES
 Settings > Check for updates checks the latest public GitHub release.
 https://github.com/joshcarterky/dirt-town-mod-launcher/releases/latest
 Setup retains the Pitstop filenames and existing Windows settings folders.
-Check on startup is optional and off by default. Downloads need confirmation.
+Settings > Auto-update offers three choices. Manual is the default.
+Ask first checks at startup and prompts before downloading. Automatic checks
+at startup, installs a newer stable version and reopens the installed launcher.
+Leave the Garage open during the check. Updates are postponed during gameplay
+and mod changes. Portable copies and manual checks always ask before installing.
 Dirt Town Mod Launcher compares the installer size and SHA-256 with the release metadata.
 This checks file integrity and relies on the GitHub repository being trusted.
 The installer opens after Dirt Town Mod Launcher exits. Portable copies stay in place.
