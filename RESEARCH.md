@@ -4,7 +4,7 @@
 
 ## Recommendation
 
-Keep three decisions separate. First, can this game build accept a native mod? Second, which content is available to Dirt Town? Third, did the native mod activate in this process? Treating those as one green check would mislead a multiplayer host. The Garage shows the native state, Library shows content inventory, and Check session verifies Big Crew after launch.
+Keep three decisions separate. First, can this game build accept a native mod? Second, which content is available to Dirt Town? Third, did the native mod activate in this process? Treating those as one green check would mislead a multiplayer host. The Garage shows the native state, Library shows content inventory, and Check session verifies 8-player mod after launch.
 
 This comparison focuses on relevant workflows. It does not rank by download count or claim independent speed, reliability or usability benchmarks.
 
@@ -23,7 +23,7 @@ This comparison focuses on relevant workflows. It does not rank by download coun
 
 The [Steam store](https://store.steampowered.com/app/5275590/Dirt_Town/) describes the base four-player game. The [developer updates](https://steamcommunity.com/app/5275590) document Workshop subscriptions, in-game switches, host content downloads and manifest requirements. A manager that moves Workshop folders risks disagreement with Steam. Pitstop indexes those folders and remote downloads read-only. Use the game to verify which are enabled.
 
-[Dirt Town Mod Loader](https://www.nexusmods.com/dirttown/mods/87?tab=files) also uses version.dll. [Savage Loader](https://www.nexusmods.com/dirttown/mods/676) advertises its own eight-player and sharing features. Those are author claims. Interoperability has not been tested. Never stack player-limit mods. The existing Big Crew installer is the source of truth for recognized DLL hashes, live signals and the supported executable.
+[Dirt Town Mod Loader](https://www.nexusmods.com/dirttown/mods/87?tab=files) also uses version.dll. [Savage Loader](https://www.nexusmods.com/dirttown/mods/676) advertises its own eight-player and sharing features. Those are author claims. Interoperability has not been tested. Never stack player-limit mods. The existing 8-player mod installer is the source of truth for recognized DLL hashes, live signals and the supported executable.
 
 ## Recommended defaults
 
@@ -37,7 +37,7 @@ The [Steam store](https://store.steampowered.com/app/5275590/Dirt_Town/) describ
 
 ## What the implementation verifies
 
-The launcher uses the exact Big Crew 1.1.0 payload from the supplied installer. A recognized executable digest and Steam build 27535554, when a manifest exists, gate installation. A live confirmation also requires the matching process, loaded module and process-specific event. The group code covers the game build and Big Crew binary only.
+The launcher uses the exact 8-player mod 1.1.0 payload from the supplied installer. A recognized executable digest and Steam build 27535554, when a manifest exists, gate installation. A live confirmation also requires the matching process, loaded module and process-specific event. The group code covers the game build and 8-player mod binary only.
 
 The library reads common single-line mod.toml fields, item IDs and numeric minimum versions. It is not a complete TOML validator. Preview pictures come from the game's local cache, matched by item ID, and can be stale. A local profile identifies content by folder, ID and declared version, without a full content hash. Save ZIPs contain only the selected player's saves directory.
 

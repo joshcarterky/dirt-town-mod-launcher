@@ -49,7 +49,7 @@ partial class Pit {
   search.TextChanged+=(o,e)=>{query=search.Text;Fill();};Fill();
  }
  void Profiles(){
-  Head("Profiles","Save Big Crew and selected mods by folder, ID and version. Workshop subscriptions and in-game switches stay separate.");
+  Head("Profiles","Save Long View, Toolbox, the 8-player setting and selected mods by folder, ID and version. Workshop subscriptions and in-game switches stay separate.");
   if(lib==null||c==null)return;
   var name=Input("");main.Children.Add(T("New profile name",14,dim,false,20));var line=Row(name,Btn("Save current",()=>{
    ClosedGame();lib.Scan();
@@ -58,19 +58,19 @@ partial class Pit {
    Directory.CreateDirectory(lib.Profiles);using(var w=new StreamWriter(new FileStream(Combine(lib.Profiles,n+".txt"),FileMode.CreateNew)))foreach(var l in lib.Snapshot(lib.Big))w.WriteLine(l);
    ShowPage(tab);
   },true));line.Margin=new Thickness(0,8,0,8);main.Children.Add(line);
-  main.Children.Add(Box(Row(Pair("Current setup",(lib.Big?"Big Crew selected":"Standard")+"   /   "+Count("Local")+" local mods"),Btn("Copy mod list",()=>{
-   lib.Scan();c.Check();Copy("Dirt Town "+c.Build+"\nBig Crew: "+(lib.Big?"selected":"off")+"   "+(running?.Code??"")+"\n"+string.Join("\n",lib.mods.Where(x=>x.source=="Local"||x.source=="Workshop").Select(x=>x.source+" | "+x.name+" | "+x.id+" | "+x.version+(x.local?"":" | https://steamcommunity.com/sharedfiles/filedetails/?id="+GetFileName(x.path)))));
+  main.Children.Add(Box(Row(Pair("Current setup",lib.Mode("Standard")+"   /   "+Count("Local")+" local mods"),Btn("Copy mod list",()=>{
+   lib.Scan();c.Check();Copy("Dirt Town "+c.Build+"\n"+string.Join("\n",lib.Snapshot(lib.Big).Where(NativeMods.IsOption))+"\n8-player mod: "+(lib.Big?"selected":"off")+"   "+(running?.Code??"")+"\n"+string.Join("\n",lib.mods.Where(x=>x.source=="Local"||x.source=="Workshop").Select(x=>x.source+" | "+x.name+" | "+x.id+" | "+x.version+(x.local?"":" | https://steamcommunity.com/sharedfiles/filedetails/?id="+GetFileName(x.path)))));
   }))));
   main.Children.Add(Row(Row(T("Saved profiles",18,fg,true,22),Btn("Clear selection",()=>{ClosedGame();lib.Apply(new[]{"Standard"},c);RefreshAll();})),Btn("Paste profile",()=>{
    var lines=Clipboard.GetText().Replace("\r","").Trim().Split('\n');
-   if(lines.Length>500||!(lines[0]=="Standard"||lines[0]=="Big Crew 1.1.0"))throw new IOException("Copy a saved launcher profile first.");
+   if(lines.Length>500||!(lines[0]=="Standard"||Library.IsEightPlayer(lines[0])))throw new IOException("Copy a saved launcher profile first.");
    ClosedGame();if(!Yes("Apply this clipboard profile? Only the next launch selection changes.\n\n"+string.Join("\n",lines.Take(12))))return;
    lib.Apply(lines,c);RefreshAll();
   })));
   if(!Directory.Exists(lib.Profiles))return;
   foreach(var path in Directory.GetFiles(lib.Profiles,"*.txt")){
-   var lines=File.ReadAllLines(path);var title=GetFileNameWithoutExtension(path);
-   main.Children.Add(Box(Row(Pair(title,lines.FirstOrDefault()+"   /   "+(lines.Length-1)+" local mods"),Buttons(Btn("Copy",()=>Copy(string.Join("\n",lines))),Btn("Apply",()=>{
+   var lines=File.ReadAllLines(path);if(Library.IsEightPlayer(lines.FirstOrDefault()))lines[0]=Library.EightPlayer;var title=GetFileNameWithoutExtension(path);
+   main.Children.Add(Box(Row(Pair(title,lines.FirstOrDefault()+"   /   "+lines.Skip(1).Count(k=>!NativeMods.IsOption(k))+" local mods"+(lines.Contains(NativeMods.View)?"   /   Long View":"")+(lines.Contains(NativeMods.Menu)?"   /   Toolbox":"")+(lines.Contains(NativeMods.Bang)?"   /   Big Bang":"")),Buttons(Btn("Copy",()=>Copy(string.Join("\n",lines))),Btn("Apply",()=>{
     ClosedGame();if(!Yes("Apply "+title+"?\n\n"+string.Join("\n",lines.Take(12))+"\n\nOnly the next launch selection changes. Back up your saves first."))return;
     lib.Apply(lines,c);RefreshAll();
    },true),Btn("Delete",()=>{if(Yes("Delete saved profile "+title+"?")){File.Delete(path);ShowPage(tab);}})))));
@@ -91,7 +91,7 @@ partial class Pit {
   var accounts=Accounts();var choose=Buttons(Btn("Open",()=>Folder(account)));
   if(accounts.Length>1)choose.Children.Add(Btn("Next player",()=>{ClosedGame();account=accounts[(Array.IndexOf(accounts,account)+1)%accounts.Length];Save();RefreshAll();Recover();}));
   main.Children.Add(Box(Row(Pair("Player folder",account??"Start Dirt Town first"),choose)));
-  main.Children.Add(Box(Row(Pair("Launcher data","Big Crew uses a private cache. Content mods are staged only during play."),Btn("Open folder",()=>{Directory.CreateDirectory(app);Folder(app);}))));
+  main.Children.Add(Box(Row(Pair("Launcher data","8-player mod uses a private cache. Content mods are staged only during play."),Btn("Open folder",()=>{Directory.CreateDirectory(app);Folder(app);}))));
   void Option(string title,string sub,bool value,Action<bool> set,string on="On",string off="Off"){
    main.Children.Add(Box(Row(Pair(title,sub),Btn(value?on:off,()=>{set(!value);Save();ShowPage(tab);},value)),card,15,9));
   }
@@ -99,8 +99,8 @@ partial class Pit {
   Option("Check on startup","Contact GitHub at launch and ask before downloading an update.",autoUpdate,x=>autoUpdate=x);
   Option("Back up before launch","Stop launch if a save archive cannot be created.",backup,x=>backup=x);
   Option("Review content issues","Ask before launching with missing requirements or duplicate IDs.",confirm,x=>confirm=x);
-  Option("Live session check","Check Big Crew every five seconds in the Garage.",watch,x=>watch=x);
+  Option("Live session check","Check the 8-player mod every five seconds in the Garage.",watch,x=>watch=x);
   Option("Minimize after launch","Keep the launcher in the taskbar while you play.",mini,x=>mini=x);
-  main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion+"   /   Unofficial Windows launcher","Big Crew 1.1.0 by aprismx   •   Build 27535554"),Btn("License",()=>{using(var r=new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("license")))Info(r.ReadToEnd());}))));
+  main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion+"   /   Unofficial Windows launcher","8-player mod 1.1.0 by aprismx   •   Build 27535554"),Btn("License",()=>{using(var r=new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("license")))Info(r.ReadToEnd());}))));
  }
 }

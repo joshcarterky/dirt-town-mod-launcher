@@ -81,7 +81,7 @@ partial class Pit {
  }
  void BuildPack(){
   RequireLibrary();lib.Scan();main.Children.Clear();scroll.ScrollToTop();
-  Head("Build a pack","Choose selected or parked content. Workshop, remote downloads and Big Crew are excluded.",Btn("Cancel",()=>ShowPage("Packs")));
+  Head("Build a pack","Choose selected or parked content. Workshop, remote downloads and 8-player mod are excluded.",Btn("Cancel",()=>ShowPage("Packs")));
   var title=Input("");main.Children.Add(T("Pack name",14,dim,false,20));
   var choices=new Dictionary<CheckBox,Mod>();
   var create=Btn("Create ZIP",()=>{

@@ -1,4 +1,4 @@
-﻿// Big Crew 1.1.0 by aprismx, MIT
+﻿// 8-player mod 1.1.0 by aprismx, MIT
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -10,14 +10,14 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
-[assembly: AssemblyVersion("1.3.2.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 [assembly: AssemblyProduct("Dirt Town Mod Launcher")]
 [assembly: AssemblyCompany("aprismx")]
 
 class Crew {
     public const string GameHash="9F02CD8C62056B51927AFB3ED1F094F2FFA8D0E5589C74083D604A2231CC906C";
     public const string Legacy="8993834D2E8FD76F67BB603CAC322BCFF6BE6C79F72BA6D6A9E5ABD602674658";
-    public static string Logs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Big Crew");
+    public static string Logs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"8-player mod");
     public static readonly byte[] Payload=Resource();
     public static readonly string Current=Hash(new MemoryStream(Payload));
     public string Root,Game,Proxy,Plugin,Build="Unknown",State="Choose folder",Hint="",Code="Unavailable";
@@ -68,7 +68,8 @@ class Crew {
         if(!EventWaitHandle.TryOpenExisting(Signal(p),out ev)) return false;
         using(ev) return ev.WaitOne(0) && !p.HasExited;
     }
-    static bool Owned(string hash) {return hash==Current || hash==Legacy;}
+    public const string Previous="51C9C6AB35994364AE1CF87F688F2936C4CF238C8ED0212DB348280D48E3BC55";
+    static bool Owned(string hash) {return hash==Current || hash==Legacy || hash==Previous;}
     static bool Exists(string path) {
         try {
             var attr=File.GetAttributes(path);
@@ -130,16 +131,16 @@ class Crew {
             } catch(InvalidOperationException) {} catch(System.ComponentModel.Win32Exception ex) {Log(ex.Message);}
         }
         if(!Ready){State="Build mismatch";Hint="This release supports build 27535554 only. Check Steam updates and verify game files.";}
-        else if(duplicate || conflict){State="Mod conflict"; Hint=duplicate?"Two copies of Big Crew found. Remove both before reinstalling.":"Remove mods\\eight-players before using Big Crew.";}
+        else if(duplicate || conflict){State="Mod conflict"; Hint=duplicate?"Two copies of 8-player mod found. Remove both before reinstalling.":"Remove mods\\eight-players before using 8-player mod.";}
         else if(current || session) {
             Code=Build+" / "+Current.Substring(0,12);
             Live=session;
             State=Live?"ACTIVE":here?"Not confirmed":"Installed";
             Hint=external?"Verified a loader-managed copy. Use your loader to update or remove it.":Live?"All three player limits applied in this session. Compare group codes with your crew.":
                 here?"No live confirmation. Reach the main menu, then check again or open the logs.":"Start Dirt Town and reach the main menu to verify this session.";
-        } else if(Owned(a)||Owned(b)){State="Update available";Hint="Found Big Crew 1.0.0. Close the game to upgrade in place.";}
+        } else if(Owned(a)||Owned(b)){State="Update available";Hint="A previous player-limit mod is installed. Remove it with its original installer.";}
         else if(b!=""){State="Mod conflict";Hint="Unrecognized BigCrew.dll in mods\\big-crew. Review it before installing.";}
-        else if(a!=""){State="Existing DLL";Hint="Another version.dll is present. Export BigCrew.dll if your loader supports native plugins.";}
+        else if(a!=""){State="Existing DLL";Hint="Another version.dll is present. The launcher needs a clean game folder for 8-player play.";}
         else {State="Ready to install";Hint="Back up your saves and close Dirt Town. Every player needs the same build.";}
         string report=String.Format("Folder={0} build={1} game={2} version.dll={3} plugin={4} running={5} state={6}",Root,Build,hash,a,b,Busy,State);
         if(report!=lastReport){Log(report);lastReport=report;}

@@ -9,7 +9,11 @@ using static System.IO.Path;
 sealed class LaunchImage {
  public readonly string Root;
  public int Copied;
- public LaunchImage(string store){Root=Combine(store,"Cache","Dirt Town","27535554");}
+ public readonly bool WithLoader;
+ public LaunchImage(string store,bool loader=false){
+  WithLoader=loader;
+  Root=Combine(store,"Cache","Dirt Town",loader?"27535554-Toolbox":"27535554");
+ }
  static bool Inside(string child,string parent)=>GetFullPath(child).TrimEnd('\\').StartsWith(GetFullPath(parent).TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase);
  public static void Separate(string source,string output){
   Library.Guard(source);Library.Guard(output);
@@ -19,19 +23,20 @@ sealed class LaunchImage {
  static void Plain(string path){
   if(File.Exists(path)&&Library.Linked(path))throw new IOException("Linked file blocked: "+path);
  }
- public Crew Prepare(Crew source){
+ public Crew Prepare(Crew source,Library selection=null){
   Separate(source.Root,Root);source.Check();
-  if(source.Busy||!source.Ready)throw new IOException("Close Dirt Town and verify Steam build 27535554 before using Big Crew.");
+  if(source.Busy||!source.Ready)throw new IOException("Close Dirt Town and verify Steam build 27535554 before launching native mods.");
   if(source.State=="Mod conflict"||source.State=="Existing DLL"||source.Managed)
-   throw new IOException("An existing loader or player-limit mod was detected. The launcher needs an unmodified Steam source for Big Crew. No Steam files were changed.");
+   throw new IOException("An existing loader or player-limit mod was detected. The launcher needs an unmodified Steam source for native mods. No Steam files were changed.");
   var expected=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"dirttown.exe","steam_api64.dll","data.pack","THIRD-PARTY-LICENSES.md"};
   foreach(var f in Library.Files(Combine(source.Root,"shaders")))
    if(GetExtension(f).Equals(".dxil",StringComparison.OrdinalIgnoreCase))expected.Add(f.Substring(source.Root.Length+1));
   if(expected.Count==4)throw new IOException("Steam shaders missing. Verify game files first.");
   Directory.CreateDirectory(Root);
   var target=new Crew(Root);
+  if(WithLoader)Release();
   foreach(var f in Library.Files(Root))
-   if(!expected.Contains(f.Substring(Root.Length+1))&&!string.Equals(f,target.Proxy,StringComparison.OrdinalIgnoreCase))
+   if(!expected.Contains(f.Substring(Root.Length+1))&&(!WithLoader||!NativeMods.RuntimeFile(f.Substring(Root.Length+1)))&&!string.Equals(f,target.Proxy,StringComparison.OrdinalIgnoreCase))
     throw new IOException("Unexpected file in private cache. Review "+f);
   Copied=0;
   foreach(var rel in expected){
@@ -50,6 +55,23 @@ sealed class LaunchImage {
    }finally{if(File.Exists(tmp))File.Delete(tmp);}
   }
   target.Check();if(!target.Ready||target.Busy)throw new IOException("Private game image unavailable.");
+  // A crash in Pitstop 1.3.0 may have left its verified DLL in this private cache.
+  Plain(target.Proxy);
+  if(File.Exists(target.Proxy)&&Crew.Digest(target.Proxy)==Crew.Previous){
+   string temp=target.Proxy+"."+Guid.NewGuid().ToString("N")+".tmp";
+   try{
+    File.WriteAllBytes(temp,Crew.Payload);
+    Plain(target.Proxy);
+    if(Crew.Digest(temp)!=Crew.Current||Crew.Digest(target.Proxy)!=Crew.Previous)
+     throw new IOException("Private cache changed while updating the 8-player mod.");
+    File.Replace(temp,target.Proxy,null);
+   }finally{if(File.Exists(temp))File.Delete(temp);}
+  }
+  if(WithLoader){
+   if(selection?.NeedsLoader!=true||File.Exists(target.Proxy))throw new IOException("Unexpected Toolbox cache or selection.");
+   NativeMods.Stage(Root,selection);
+   return target;
+  }
   if(!File.Exists(target.Proxy)){
    using(var stream=new FileStream(target.Proxy,FileMode.CreateNew,FileAccess.Write,FileShare.None))stream.Write(Crew.Payload,0,Crew.Payload.Length);
   }
@@ -60,6 +82,7 @@ sealed class LaunchImage {
  public void Release(){
   Library.Guard(Root);string f=Combine(Root,"version.dll");Plain(f);
   if(File.Exists(f)&&Crew.Digest(f)==Crew.Current)File.Delete(f);
+  if(WithLoader)NativeMods.Release(Root);
  }
  public ProcessStartInfo Command(){
   var cmd=new ProcessStartInfo(Combine(Root,"dirttown.exe")){WorkingDirectory=Root,UseShellExecute=false};
@@ -77,22 +100,50 @@ partial class Library {
  public bool Big;
  public HashSet<string> Selected=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  public static string Key(Mod m)=>GetFileName(m.path)+" | "+m.id+" | "+m.version;
- public string[] Snapshot(bool crew)=>new[]{crew?"Big Crew 1.1.0":"Standard"}.Concat(Selected.OrderBy(x=>x)).ToArray();
+ public const string EightPlayer="8-player mod 1.1.0";
+ public static bool IsEightPlayer(string value)=>value==EightPlayer||value=="Big Crew 1.1.0";
+ public bool Toolbox,Blade,LongView,Bang;
+ public string Mode(string fallback){
+  var names=new List<string>();
+  if(Big)names.Add("8-player mod");
+  if(LongView)names.Add("Long View");
+  if(Bang)names.Add("Big Bang");
+  if(Toolbox)names.Add("Toolbox");
+  return names.Count==0?fallback:string.Join(" + ",names);
+ }
+ public bool NeedsLoader=>Toolbox||LongView||Bang;
+ public string[] Snapshot(bool crew)=>Snapshot(crew,Toolbox,Blade,LongView);
+ public string[] Snapshot(bool crew,bool toolbox,bool blade,bool view,bool? bang=null){
+  var lines=new List<string>{crew?EightPlayer:"Standard"};
+  if(toolbox){
+   lines.Add(NativeMods.Menu);
+   if(blade)lines.Add(NativeMods.Scale);
+  }
+  if(view)lines.Add(NativeMods.View);
+  if(bang??Bang)lines.Add(NativeMods.Bang);
+  return lines.Concat(Selected.OrderBy(x=>x)).ToArray();
+ }
  void Load(){
   Guard(SessionDir);
   var lines=File.Exists(Selection)?File.ReadAllLines(Selection):new string[0];
-  Big=lines.FirstOrDefault()=="Big Crew 1.1.0";
-  Selected=new HashSet<string>(lines.Skip(1),StringComparer.OrdinalIgnoreCase);
+  Big=IsEightPlayer(lines.FirstOrDefault());
+  Toolbox=lines.Contains(NativeMods.Menu);
+  Blade=Toolbox&&lines.Contains(NativeMods.Scale);
+  Bang=lines.Contains(NativeMods.Bang);
+  LongView=lines.Contains(NativeMods.View);
+  Selected=new HashSet<string>(lines.Skip(1).Where(k=>!NativeMods.IsOption(k)),StringComparer.OrdinalIgnoreCase);
  }
  public void Apply(string[] profile,Crew source){
   source.Check(true);if(source.Busy||Pending)throw new IOException("Finish the current game session first.");
-  Scan();bool enable=profile.FirstOrDefault()=="Big Crew 1.1.0";
+  Scan();bool enable=IsEightPlayer(profile.FirstOrDefault());
   if(!enable&&profile.FirstOrDefault()!="Standard")throw new IOException("Invalid profile.");
-  if(enable&&!source.Ready)throw new IOException("Big Crew requires Steam build 27535554.");
-  if(profile.Skip(1).Any(k=>mods.Count(x=>x.local&&Key(x)==k)!=1))throw new IOException("A mod is missing or changed version. Review the selection.");
+  if(enable&&!source.Ready)throw new IOException("8-player mod requires Steam build 27535554.");
+  if(profile.Any(NativeMods.IsOption)&&!source.Ready)throw new IOException("Native mods require Steam build 27535554.");
+  if(!profile.Contains(NativeMods.Menu)&&profile.Contains(NativeMods.Scale))throw new IOException("Enable Toolbox for Blade Scale.");
+  if(profile.Skip(1).Where(k=>!NativeMods.IsOption(k)).Any(k=>mods.Count(x=>x.local&&Key(x)==k)!=1))throw new IOException("A mod is missing or changed version. Review the selection.");
   Directory.CreateDirectory(SessionDir);
   string tmp=Selection+Guid.NewGuid().ToString("N");
-  File.WriteAllLines(tmp,profile.Distinct(StringComparer.OrdinalIgnoreCase));
+  File.WriteAllLines(tmp,new[]{enable?EightPlayer:"Standard"}.Concat(profile.Skip(1)).Distinct(StringComparer.OrdinalIgnoreCase));
   if(File.Exists(Selection))File.Replace(tmp,Selection,null);else File.Move(tmp,Selection);
   Load();
  }

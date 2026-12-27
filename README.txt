@@ -1,4 +1,4 @@
-﻿Dirt Town Mod Launcher 1.3.2
+﻿Dirt Town Mod Launcher 1.4.0
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -15,19 +15,44 @@ Dirt Town Mod Launcher compares the installer size and SHA-256 with the release 
 This checks file integrity and relies on the GitHub repository being trusted.
 The installer opens after Dirt Town Mod Launcher exits. Portable copies stay in place.
 
+TOOLBOX
+Enable Toolbox in Garage for the in-game menu. Long View has its own toggle.
+Press Play and click Toolbox at the upper right of the main menu. Select Blade
+Scale to edit its four settings. Long View uses the game camera controls.
+Toolbox lists loader mods. Workshop items remain in the game and Library.
+The first Toolbox, Long View or Big Bang launch needs a separate private game copy (about 332 MiB).
+Its mod_configs folder persists between sessions. Save a profile to remember
+the selected mods. Disabling Toolbox clears Blade Scale and keeps Long View.
+The 8-player mod can be selected as a loader plugin. Multiplayer is unverified.
+Do not run the standalone Toolbox installer for this launcher.
+
 FIRST RUN
 1. Check the game and player folders in Settings. The default is the most recently
    modified numeric player folder if you have several. F5 rescans the library.
 2. Close Dirt Town. In Backups, select Back up now before changing mods.
-3. Enable Big Crew or select local content in Library. Selections and profile
+3. In Garage, click Enable under 8-player mod or select local content in Library. Selections and profile
    changes are saved without placing any mods in the Steam installation.
 4. Leave Steam running and press Play Dirt Town. The standard path uses Steam.
-   Big Crew uses a private copy built from Steam build 27535554 at first Play.
+   8-player mod uses a private copy built from Steam build 27535554 at first Play.
    Allow roughly 332 MiB for this cache. The same player saves are used.
-5. At the main menu use Check session to verify Big Crew. ACTIVE requires a
+5. At the main menu use Check session to verify 8-player mod. ACTIVE requires a
    matching live signal. Steam may redirect launches to the original game.
    If activation fails, exit the game. Dirt Town Mod Launcher never falls back to modifying
    the original. Never combine player-limit mods. Match builds with your crew.
+
+BIG BANG 1.0
+In Garage, choose Enable Big Bang and then Play Dirt Town. This experimental mod raises the dynamite limit from 3 to 10 on Steam build 27535554. It works independently of the Toolbox menu. Profiles remember the selection. Disable Big Bang to restore the normal limit. Check mods/modloader.log in the private loader cache for "rock.toml edited". Test in a backed-up solo world first. Gameplay and multiplayer are unverified.
+
+LONG VIEW 1.0
+In Garage, choose Enable Long View and press Play Dirt Town with Steam open.
+Scroll back in vehicle chase view or use Camera distance for up to 300%.
+Cab view stays unchanged. You may need to zoom out again after restarting.
+The launcher stages Dirt Town Mod Loader 4.1.7 and Long View in the private
+cache for Steam build 27535554. No separate installation is needed.
+Long View works independently of the Toolbox toggle. If you select the
+8-player mod too, the launcher stages it as a plugin for the same loader.
+Look for Long View ready in Cache\Dirt Town\27535554-Toolbox\mods\modloader.log.
+If Steam opens the original copy, the camera change will be unavailable.
 
 SESSION STORAGE
 A fresh install puts Pitstop.exe at %LOCALAPPDATA%\Programs\Pitstop with Docs
@@ -35,7 +60,7 @@ and Uninstall subfolders. User settings and data are separate in
 %LOCALAPPDATA%\Pitstop under Backups, Cache, Packs, Profiles, Sessions and
 Updates as needed. Cache is local game data. Do not redistribute it.
 With Dirt Town Mod Launcher and the game closed, the Cache folder can be removed to reclaim
-space. It is rebuilt next time you play with Big Crew.
+space. It is rebuilt next time you play with 8-player mod.
 
 Play temporarily moves only selected, parked mod folders into the player's
 AppData mods directory using session-specific names. Closing Dirt Town Mod Launcher during
@@ -44,10 +69,15 @@ Dirt Town Mod Launcher to finish before launching elsewhere. After a forced shut
 Dirt Town Mod Launcher with the game closed and the same player selected to recover.
 Game saves, settings and Workshop subscriptions remain shared with Steam play.
 
+UPGRADING FROM 1.3.0
+Existing Big Crew profiles still work. The Garage now calls this feature
+8-player mod. Use the same release as your friends and compare group codes.
+Pitstop bundles the mod. Leave the Steam game folder free of standalone DLLs.
+
 UPGRADING FROM 1.2 OR EARLIER
 Dirt Town Mod Launcher leaves previously installed DLLs and previously deployed local mods
 alone. Existing player mods appear as Game and are controlled in Dirt Town.
-Use the original installer to remove an old Big Crew install if needed.
+Use the original installer to remove an old 8-player mod install if needed.
 Re-import former local content after moving the original out of the game's
 mods folder yourself. Re-save any profiles that refer to old folder names.
 
@@ -83,7 +113,7 @@ You may then post the link to the Dirt Town Mod Launcher community. Review the w
 for private files before uploading. No game or launcher credentials are needed.
 
 PROFILES
-Save current records the current Big Crew choice and the selected mod folders.
+Save current records Big Bang, Long View, Toolbox, Blade Scale, the 8-player mod and selected content.
 Applying a profile updates the next launch. Copy a saved profile to share it.
 Paste profile applies matching local versions after confirmation. Copy mod list
 is a separate inventory for friends and includes Workshop URLs. It cannot be
@@ -95,7 +125,7 @@ Close the game and preserve a separate copy of current saves before restoring.
 Open backups, open the desired ZIP and extract its contents into Open saves.
 Archives are kept until manually removed. Monitor free space.
 Settings, profiles and backups live under %LOCALAPPDATA%\Pitstop.
-Big Crew logs live under %LOCALAPPDATA%\Big Crew and may include local paths.
+8-player mod logs live under %LOCALAPPDATA%\8-player mod and may include local paths.
 Player files live under %APPDATA%\Dirt Town\<player number>.
 Wait for cleanup before uninstalling. Backups and parked mods are preserved.
 
@@ -104,4 +134,4 @@ Source is in the Pitstop workspace folder. Use Windows with the .NET SDK 10,
 .NET Framework 4.8 targeting pack and PowerShell. Run .\build.ps1 there.
 Tests.exe --test requires the supported Steam install. It produces previews
 and test.log. The release executable excludes the test harness.
-Big Crew by aprismx is included under the MIT license. See LICENSE.txt.
+8-player mod by aprismx is included under the MIT license. See LICENSE.txt.
