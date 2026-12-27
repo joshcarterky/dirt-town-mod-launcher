@@ -96,6 +96,8 @@ partial class Pit {
    main.Children.Add(Box(Row(Pair(title,sub),Btn(value?on:off,()=>{set(!value);Save();ShowPage(tab);},value)),card,15,9));
   }
   main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion,"Stable releases from GitHub"),Buttons(Btn("Releases",()=>Open(ReleasePage)),Btn("Check for updates",()=>CheckUpdates(false),true)))));
+  main.Children.Add(Box(Row(Pair("Mod pack "+NativeMods.Active,"Startup checks follow Auto-update. Mod downloads always ask first."),
+   Buttons(Btn("Mod releases",()=>Open(NativeMods.Releases)),Btn("Check mods",()=>CheckMods(false),true)))));
   var choices=Stack(true);
   foreach(var item in new[]{(UpdateMode.Manual,"Manual"),(UpdateMode.Ask,"Ask first"),(UpdateMode.Automatic,"Automatic")}){
    choices.Children.Add(Btn(item.Item2,()=>{
@@ -112,6 +114,6 @@ partial class Pit {
   Option("Review content issues","Ask before launching with missing requirements or duplicate IDs.",confirm,x=>confirm=x);
   Option("Live session check","Check the 8-player mod every five seconds in the Garage.",watch,x=>watch=x);
   Option("Minimize after launch","Keep the launcher in the taskbar while you play.",mini,x=>mini=x);
-  main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion+"   /   Unofficial Windows launcher","8-player mod 1.1.0 by aprismx   •   Build 27535554"),Btn("License",()=>{using(var r=new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("license")))Info(r.ReadToEnd());}))));
+  main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion+"   /   Unofficial Windows launcher","8-player mod by aprismx   •   Build 27535554"),Btn("License",()=>{using(var r=new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("license")))Info(r.ReadToEnd());}))));
  }
 }

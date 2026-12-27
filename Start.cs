@@ -254,6 +254,7 @@ partial class Pit {
   Block(()=>Destination("creator/other"),"invalid owner rejected");
   lib=other;ShowPage("Packs");BuildPack();Share(bundle);
   Check(main.Children.Count>=4,"pack screens loaded");
+  NativeMods.TestUpdates(tmp,Check,Block);
   Directory.Delete(app,true);
  }
 #endif

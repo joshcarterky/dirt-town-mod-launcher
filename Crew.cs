@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
-[assembly: AssemblyVersion("1.4.2.0")]
+[assembly: AssemblyVersion("1.4.3.0")]
 [assembly: AssemblyProduct("Dirt Town Mod Launcher")]
 [assembly: AssemblyCompany("aprismx")]
 
@@ -18,8 +18,13 @@ class Crew {
     public const string GameHash="9F02CD8C62056B51927AFB3ED1F094F2FFA8D0E5589C74083D604A2231CC906C";
     public const string Legacy="8993834D2E8FD76F67BB603CAC322BCFF6BE6C79F72BA6D6A9E5ABD602674658";
     public static string Logs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"8-player mod");
-    public static readonly byte[] Payload=Resource();
-    public static readonly string Current=Hash(new MemoryStream(Payload));
+    public static byte[] Payload { get; private set; }=Resource();
+    public static string Current { get; private set; }=Hash(new MemoryStream(Payload));
+    static readonly string Bundled=Current;
+    public static void UsePayload(byte[] payload) {
+        Current=Hash(new MemoryStream(payload));
+        Payload=payload;
+    }
     public string Root,Game,Proxy,Plugin,Build="Unknown",State="Choose folder",Hint="",Code="Unavailable";
     public bool Ready,Live,Busy,Managed;
     string lastReport;
@@ -33,7 +38,7 @@ class Crew {
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("BigCrew.dll"))
         using(var output=new MemoryStream()){stream.CopyTo(output);return output.ToArray();}
     }
-    static string Hash(Stream stream) {
+    internal static string Hash(Stream stream) {
         using(stream) using(var sha=SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
     }
     public static string Digest(string path) {return Hash(File.OpenRead(path));}
@@ -42,7 +47,7 @@ class Crew {
             Directory.CreateDirectory(Logs);
             string path=Path.Combine(Logs,"Installer.log");
             if(new FileInfo(path).Exists && new FileInfo(path).Length>1048576) File.WriteAllText(path,"");
-            File.AppendAllText(path,DateTime.Now.ToString("s")+"  1.1.0  "+message+Environment.NewLine);
+            File.AppendAllText(path,DateTime.Now.ToString("s")+"  Mod pack "+NativeMods.Active+"  "+message+Environment.NewLine);
         } catch(IOException) {} catch(UnauthorizedAccessException) {}
     }
     public static string Discover() {
@@ -69,7 +74,7 @@ class Crew {
         using(ev) return ev.WaitOne(0) && !p.HasExited;
     }
     public const string Previous="51C9C6AB35994364AE1CF87F688F2936C4CF238C8ED0212DB348280D48E3BC55";
-    static bool Owned(string hash) {return hash==Current || hash==Legacy || hash==Previous;}
+    static bool Owned(string hash) {return hash==Current || hash==Bundled || hash==Legacy || hash==Previous;}
     static bool Exists(string path) {
         try {
             var attr=File.GetAttributes(path);

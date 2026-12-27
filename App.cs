@@ -86,6 +86,7 @@ partial class Pit : Window {
   account=Accounts().FirstOrDefault(x=>x==prefs.ElementAtOrDefault(1))??Accounts().FirstOrDefault();
   backup=prefs.ElementAtOrDefault(2)=="True";mini=prefs.ElementAtOrDefault(3)=="True";confirm=prefs.ElementAtOrDefault(5)!="False";watch=prefs.ElementAtOrDefault(6)!="False";
   string warning=null;
+  try{NativeMods.Load(app);}catch(Exception ex){warning="Using bundled mods. Cached mod pack unavailable.\n"+ex.Message;}
   try{Scan();Recover();}catch(Exception ex){warning=ex.Message;}
   ShowPage("Garage");
   if(warning!=null)ContentRendered+=(o,e)=>Info(warning);

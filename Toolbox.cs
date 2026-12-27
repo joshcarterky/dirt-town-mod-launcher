@@ -6,8 +6,8 @@ using System.Reflection;
 using System.Collections.Generic;
 using static System.IO.Path;
 
-// Only the pinned resources in the launcher may supply native plugins.
-static class NativeMods {
+// Keep profile keys stable across mod pack updates.
+static partial class NativeMods {
  public const string Menu="Toolbox 1.0", Scale="Blade Scale 1.2", View="Long View 1.0", Bang="Big Bang 1.0";
  const string BangPath=@"mods\BigBang\mod.toml";
  public static bool IsOption(string key)=>key==Menu||key==Scale||key==View||key==Bang;
@@ -34,7 +34,7 @@ static class NativeMods {
   return files;
  });
  public static void Stage(string root,Library lib){
-  foreach(var pair in Files.Value.OrderBy(p=>p.Key=="version.dll")){
+  foreach(var pair in CurrentFiles.OrderBy(p=>p.Key=="version.dll")){
    string rel=pair.Key;
    if((rel==BangPath&&!lib.Bang)||
       (rel.StartsWith(@"mods\Toolbox\")&&!lib.Toolbox)||
@@ -52,7 +52,7 @@ static class NativeMods {
  }
  public static void Release(string root){
   if(!Directory.Exists(Combine(root,"mods"))&&!File.Exists(Combine(root,"version.dll")))return;
-  foreach(var pair in Files.Value){
+  foreach(var pair in CurrentFiles){
    var path=Combine(root,pair.Key);
    Library.Guard(GetDirectoryName(path));
    if(!File.Exists(path))continue;

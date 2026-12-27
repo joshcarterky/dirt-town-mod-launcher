@@ -26,7 +26,7 @@ partial class Pit {
   var shade=Box(s,bg,34,0);shade.Background=new LinearGradientBrush(Color.FromArgb(185,5,11,13),Color.FromArgb(0,5,11,13),0){EndPoint=new Point(.66,0)};
   var banner=Box(shade,bg,0,0);banner.Background=new ImageBrush(hero){Stretch=Stretch.UniformToFill};banner.Height=282;main.Children.Add(banner);
   var head=Row(T("8-player mod",21,fg,true),live=T("Choose game",13,gold,true));var left=Stack();left.Children.Add(head);
-  left.Children.Add(T("v1.1.0   /   aprismx     •     Experimental co-op",14,dim,false,7));
+  left.Children.Add(T("Mod pack "+NativeMods.Active+"   /   aprismx     •     Experimental co-op",14,dim,false,7));
   var actions=Buttons(Btn(lib?.Big==true?"Disable":"Enable",ChangeCrew,true),Btn("Check session",Session),Btn("Logs",()=>{Directory.CreateDirectory(Crew.Logs);Folder(Crew.Logs);}));
   actions.Margin=new Thickness(-7,19,0,0);left.Children.Add(actions);
   var right=Stack();right.Children.Add(T("Content library",21,fg,true));right.Children.Add(T(Count("Workshop")+" Workshop    /    "+Count("Local")+" selected    /    "+Count("Parked")+" parked    /    "+Count("Remote")+" remote",14,dim,false,7));

@@ -1,4 +1,4 @@
-﻿Dirt Town Mod Launcher 1.4.2
+﻿Dirt Town Mod Launcher 1.4.3
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -18,6 +18,14 @@ and mod changes. Portable copies and manual checks always ask before installing.
 Dirt Town Mod Launcher compares the installer size and SHA-256 with the release metadata.
 This checks file integrity and relies on the GitHub repository being trusted.
 The installer opens after Dirt Town Mod Launcher exits. Portable copies stay in place.
+
+MOD UPDATES
+Settings > Check mods checks the five native mods as one pack. With startup
+checks enabled, the launcher checks mods after confirming it is up to date.
+Mod downloads always ask first. These unsigned DLLs come from
+https://github.com/joshcarterky/dirt-town-mods/releases
+A verified pack stays available offline. The launcher keeps its built-in
+loader and fallback mods. Profiles keep the same selections across updates.
 
 TOOLBOX
 Enable Toolbox in Garage for the in-game menu. Long View has its own toggle.

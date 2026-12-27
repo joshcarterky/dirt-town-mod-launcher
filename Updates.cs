@@ -66,6 +66,7 @@ partial class Pit {
    return CanContinue(original,updates,silent,busy);
   }
   checking=true;
+  bool checkMods=false;
   string pending=null;
   try{
    if(!Ready())return;
@@ -81,7 +82,7 @@ partial class Pit {
     response.EnsureSuccessStatusCode();
     var release=new JavaScriptSerializer().Deserialize<Release>(await response.Content.ReadAsStringAsync());
     var asset=release.Upgrade();
-    if(asset==null){if(!silent)Info("Dirt Town Mod Launcher "+DisplayVersion+" is up to date.");return;}
+    if(asset==null){checkMods=silent;if(!silent)Info("Dirt Town Mod Launcher "+DisplayVersion+" is up to date.");return;}
     if(!automatic&&!Yes("Download Dirt Town Mod Launcher "+release.tag_name+" from "+Repository+" on GitHub?\n\nAfter verification, the launcher will close and open Windows Setup. The setup is unsigned. A portable copy will stay in place."))return;
     foot.Text="Downloading "+release.tag_name+" from GitHub…";
     var bytes=await http.GetByteArrayAsync(asset.browser_download_url);
@@ -105,6 +106,7 @@ partial class Pit {
   }catch(Exception ex){if(IsVisible&&(!silent||pending!=null))Info("Update check failed.\n"+ex.Message);}
   finally{
    checking=false;
+   if(checkMods)CheckMods(true);
    if(pending!=null)try{File.Delete(pending);}catch(IOException){}catch(UnauthorizedAccessException){}
    if(foot.Text.StartsWith("Downloading "))foot.Text="Update postponed. Use Settings to try again.";
   }
