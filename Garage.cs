@@ -33,12 +33,6 @@ partial class Pit {
   var links=Buttons(Btn("Browse library",()=>ShowPage("Library"),false,"\uE8F1"),Btn("Import mod",Import,false,"\uE710"));links.Margin=new Thickness(-7,19,0,0);right.Children.Add(links);
   var cards=new System.Windows.Controls.Primitives.UniformGrid{Columns=2};var a=Box(left);a.Margin=new Thickness(0,16,8,0);cards.Children.Add(a);var b=Box(right);b.Margin=new Thickness(8,16,0,0);cards.Children.Add(b);main.Children.Add(cards);
   ToolboxCard();
-  var sub=Row(T("From your Workshop",19,fg,true),Btn("View all  →",()=>{filter="Workshop";query="";ShowPage("Library");},false,"",true));sub.Margin=new Thickness(0,10,0,2);main.Children.Add(sub);
-  var tiles=new System.Windows.Controls.Primitives.UniformGrid{Columns=4};
-  if(lib!=null)foreach(var m in lib.mods.Where(x=>x.source=="Workshop"&&x.picture!=null).OrderByDescending(x=>File.GetLastWriteTimeUtc(x.picture)).Take(4)){
-   var tile=Stack();var img=Box(null,soft,0,0);img.Height=105;img.Background=new ImageBrush(Pic(m)){Stretch=Stretch.UniformToFill};tile.Children.Add(img);tile.Children.Add(T(m.name,14,fg,true,7));var wrap=Box(tile,bg,0,0);wrap.Margin=new Thickness(5,0,5,0);wrap.ToolTip=m.name+"   /   "+m.author;wrap.Cursor=System.Windows.Input.Cursors.Hand;wrap.MouseLeftButtonUp+=(o,e)=>Run(()=>Workshop(m));tiles.Children.Add(wrap);
-  }
-  if(tiles.Children.Count>0)main.Children.Add(tiles);else main.Children.Add(Btn("Explore Steam Workshop",Steam));
   Status();
  }
  int Count(string src)=>lib?.mods.Count(x=>x.source==src)??0;

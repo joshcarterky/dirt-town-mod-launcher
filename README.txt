@@ -1,4 +1,4 @@
-﻿Dirt Town Mod Launcher 1.4.0
+﻿Dirt Town Mod Launcher 1.4.1
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
