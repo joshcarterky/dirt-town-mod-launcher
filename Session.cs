@@ -75,6 +75,8 @@ partial class Pit {
   if(!sourceIsSteam())
    throw new IOException("Choose the installed Steam copy of Dirt Town in Settings.");
   if(!ProcessOpen("steam"))throw new IOException("Start Steam and sign in first.");
+  if(downloading)throw new IOException("Wait for the mod download to finish.");
+  NativeMods.Require(library);
   library.Scan();bool useCache=library.Big||library.NeedsLoader;
   if(useCache&&!source.Ready)throw new IOException("Native mods require build 27535554. Disable them for the Steam launch.");
   if(!useCache&&source.Managed)throw new IOException("A standalone 8-player mod installation is in your Steam folder. The launcher will leave it untouched. Remove it with the original installer before standard play.");
@@ -103,10 +105,6 @@ partial class Pit {
    source.Busy=true;Status();
    if(mini)WindowState=WindowState.Minimized;
   });
- }
- void ChangeCrew(){
-  ClosedGame();RequireLibrary();
-  lib.Apply(lib.Snapshot(!lib.Big),c);RefreshAll();
  }
  void Session(){
   if(c==null){Browse();return;}

@@ -28,6 +28,8 @@ sealed class LaunchImage {
   if(source.Busy||!source.Ready)throw new IOException("Close Dirt Town and verify Steam build 27535554 before launching native mods.");
   if(source.State=="Mod conflict"||source.State=="Existing DLL"||source.Managed)
    throw new IOException("An existing loader or player-limit mod was detected. The launcher needs an unmodified Steam source for native mods. No Steam files were changed.");
+  if(selection!=null)NativeMods.Require(selection);
+  if(!WithLoader&&Crew.Payload==null)throw new IOException("Download the 8-player mod in Garage first.");
   var expected=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"dirttown.exe","steam_api64.dll","data.pack","THIRD-PARTY-LICENSES.md"};
   foreach(var f in Library.Files(Combine(source.Root,"shaders")))
    if(GetExtension(f).Equals(".dxil",StringComparison.OrdinalIgnoreCase))expected.Add(f.Substring(source.Root.Length+1));
@@ -102,26 +104,27 @@ partial class Library {
  public static string Key(Mod m)=>GetFileName(m.path)+" | "+m.id+" | "+m.version;
  public const string EightPlayer="8-player mod 1.1.0";
  public static bool IsEightPlayer(string value)=>value==EightPlayer||value=="Big Crew 1.1.0";
- public bool Toolbox,Blade,LongView,Bang,Stats;
+ public bool Toolbox,Blade,LongView,Bang;
+ public HashSet<string> Extras=new HashSet<string>();
  public string Mode(string fallback){
   var names=new List<string>();
-  if(Stats)names.Add("Crew Stats");
+  names.AddRange(Extras.Select(x=>x.Substring(5)));
   if(Big)names.Add("8-player mod");
   if(LongView)names.Add("Long View");
   if(Bang)names.Add("Big Bang");
   if(Toolbox)names.Add("Toolbox");
   return names.Count==0?fallback:string.Join(" + ",names);
  }
- public bool NeedsLoader=>Stats||Toolbox||LongView||Bang;
+ public bool NeedsLoader=>Extras.Count>0||Toolbox||LongView||Bang;
  public string[] Snapshot(bool crew)=>Snapshot(crew,Toolbox,Blade,LongView);
- public string[] Snapshot(bool crew,bool toolbox,bool blade,bool view,bool? bang=null,bool? stats=null){
+ public string[] Snapshot(bool crew,bool toolbox,bool blade,bool view,bool? bang=null){
   var lines=new List<string>{crew?EightPlayer:"Standard"};
   if(toolbox){
    lines.Add(NativeMods.Menu);
    if(blade)lines.Add(NativeMods.Scale);
   }
   if(view)lines.Add(NativeMods.View);
-  if(stats??Stats)lines.Add(NativeMods.Stats);
+  lines.AddRange(Extras.OrderBy(x=>x));
   if(bang??Bang)lines.Add(NativeMods.Bang);
   return lines.Concat(Selected.OrderBy(x=>x)).ToArray();
  }
@@ -131,7 +134,7 @@ partial class Library {
   Big=IsEightPlayer(lines.FirstOrDefault());
   Toolbox=lines.Contains(NativeMods.Menu);
   Blade=Toolbox&&lines.Contains(NativeMods.Scale);
-  Stats=lines.Contains(NativeMods.Stats);
+  Extras=new HashSet<string>(lines.Where(NativeMods.Extra));
   Bang=lines.Contains(NativeMods.Bang);
   LongView=lines.Contains(NativeMods.View);
   Selected=new HashSet<string>(lines.Skip(1).Where(k=>!NativeMods.IsOption(k)),StringComparer.OrdinalIgnoreCase);
@@ -142,7 +145,6 @@ partial class Library {
   if(!enable&&profile.FirstOrDefault()!="Standard")throw new IOException("Invalid profile.");
   if(enable&&!source.Ready)throw new IOException("8-player mod requires Steam build 27535554.");
   if(profile.Any(NativeMods.IsOption)&&!source.Ready)throw new IOException("Native mods require Steam build 27535554.");
-  if(profile.Contains(NativeMods.Stats)&&!NativeMods.HasStats)throw new IOException("Crew Stats requires the local launcher build.");
   if(!profile.Contains(NativeMods.Menu)&&profile.Contains(NativeMods.Scale))throw new IOException("Enable Toolbox for Blade Scale.");
   if(profile.Skip(1).Where(k=>!NativeMods.IsOption(k)).Any(k=>mods.Count(x=>x.local&&Key(x)==k)!=1))throw new IOException("A mod is missing or changed version. Review the selection.");
   Directory.CreateDirectory(SessionDir);

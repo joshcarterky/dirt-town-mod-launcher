@@ -14,7 +14,9 @@ To upgrade from 1.4.0, close Dirt Town and choose **Settings → Check for updat
 
 ## Updating mods
 
-Choose **Settings → Check mods** for [Dirt Town Mods](https://github.com/joshcarterky/dirt-town-mods). Stable packs update all five existing mod slots independently of launcher releases. Startup checks also check mods when the launcher is current. Native downloads always require consent. The launcher checks the size, SHA-256 and fixed archive layout before replacing the local pack. This relies on the publisher and GitHub being trusted. The loader stays embedded. Profile names remain stable across versions.
+The Garage checks [Dirt Town Mods releases](https://github.com/joshcarterky/dirt-town-mods/releases) when the launcher opens. Use **Refresh** or **Settings → Check mods** to check again. Choose **Download** on a card. After verification, **Yes** selects it for Play. **No** leaves it downloaded and disabled. Select **Update** when a newer release is available. The launcher includes the shared loader only. Downloads remain available offline.
+
+GitHub supplies each ZIP's size and SHA-256. Only trust mods from a publisher you trust. The five original cards share a release ZIP. Only the selected mod and required dependencies are saved. Standalone stable releases use tags such as **true-mph-v1.0** with one ZIP containing **mods/TrueMPH/mod.toml** and **mods/TrueMPH/TrueMPH.dll**. The launcher ignores standalone installers and replacement loaders. The catalog checks the 100 most recent releases.
 
 ## Toolbox and Blade Scale
 
@@ -22,7 +24,7 @@ Enable **Toolbox** in the Garage to open the in-game settings menu. Turn on **Bl
 
 ## Long View
 
-In Garage, choose **Enable** on Long View and then **Play Dirt Town**. Scroll out to 300% in vehicle chase view. The launcher bundles the plugin and loader for Steam build 27535554. Save the selection in Profiles, on its own or with the 8-player mod and Toolbox.
+In Garage, choose **Enable** on Long View and then **Play Dirt Town**. Scroll out to 300% in vehicle chase view. Download the plugin in the Garage for Steam build 27535554. Save the selection in Profiles, on its own or with the 8-player mod and Toolbox.
 
 ## Big Bang
 
@@ -65,4 +67,4 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 
-8-player mod by aprismx is bundled under its [MIT license](LICENSE.txt). Dirt Town Mod Launcher is an unofficial fan project.
+The 8-player mod by aprismx is available separately under its [MIT license](LICENSE.txt). Dirt Town Mod Launcher is an unofficial fan project.

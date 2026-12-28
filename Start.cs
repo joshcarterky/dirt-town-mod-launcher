@@ -22,7 +22,8 @@ partial class Pit {
      var accountRoot=Directory.CreateDirectory(Combine(data,"1")).FullName;
      File.WriteAllLines(config,new[]{GetDirectoryName(GetFullPath(source)),accountRoot});
     }
-    var window=new Pit();window.timer.Stop();window.Width=1130;window.Height=842;
+    NativeMods.TestCatalog();
+    var window=new Pit();window.catalogStatus="GitHub  /  "+NativeMods.Repo;window.timer.Stop();window.Width=1130;window.Height=842;
     var dock=(UIElement)window.Content;window.Content=null;window.Content=new Border{Child=dock,Background=B(bg)};
     foreach(var screen in new[]{"Garage","Library","Packs","Settings","Profiles","Backups"}){
      window.ShowPage(screen);var panel=(FrameworkElement)window.Content;
@@ -54,22 +55,28 @@ partial class Pit {
   void Block(Action a,string label){try{a();}catch(IOException){Check(true,label);return;}throw new Exception(label);}
   ShowPage("Garage");
   var tiles=main.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single();
-  Check(tiles.Children.Count==(NativeMods.HasStats?6:5),"Garage shows every bundled mod");
+  Check(tiles.Children.Count==6,"Garage shows six compatible downloads");
+  NativeMods.TestDownloads(app,Check,Block);
+  ShowPage("Garage");
   if(data==Combine(app,"accounts")){
    void Click(string name){
     var grid=main.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single();
-    var button=grid.Children.Cast<Border>().SelectMany(b=>((Grid)b.Child).Children.OfType<Button>())
+    var button=grid.Children.Cast<Border>().SelectMany(b=>((Grid)b.Child).Children.OfType<StackPanel>().SelectMany(panel=>panel.Children.OfType<Button>()))
      .Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)==name);
     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
    }
-   Click("Enable Blade Scale");
+   answer=false;Click("Download Long View");
+   Check(prompts==2&&!lib.LongView&&NativeMods.Catalog.Single(i=>i.Key==NativeMods.View).Installed,"decline use keeps download disabled");
+   answer=true;Click("Download Blade Scale");
+   Check(prompts==4&&NativeMods.Catalog.Single(i=>i.Key==NativeMods.Menu).Installed,"accept use downloads required Toolbox");
    Check(lib.Toolbox&&lib.Blade&&mode.Text.Contains("2 mods selected"),"Garage enables Blade Scale with Toolbox");
-   if(NativeMods.HasStats)Click("Enable Crew Stats");
+   Click("Download True MPH");
    Click("Disable Toolbox");
-   Check(!lib.Toolbox&&!lib.Blade&&lib.Stats==NativeMods.HasStats,"Garage clears dependent only");
-   if(NativeMods.HasStats)Click("Disable Crew Stats");
+   Check(!lib.Toolbox&&!lib.Blade&&lib.Extras.Contains("repo:true-mph"),"Garage clears dependent only");
+   Click("Disable True MPH");
    Check(mode.Text.Contains("0 mods selected"),"Garage clears mod count");
   }
+  NativeMods.TestOffline(app,Check);
   var tmp=Combine(app,"test");Directory.CreateDirectory(tmp);var test=new Crew(Directory.CreateDirectory(Combine(tmp,"source-game")).FullName);var cache=new LaunchImage(app);
   File.WriteAllText(test.Game,"unsupported");Block(()=>cache.Prepare(test),"unsupported game blocked");
   File.Copy(c.Game,test.Game,true);Crew.TestProcesses=new[]{Process.GetCurrentProcess()};Block(()=>cache.Prepare(test),"running game blocks changes");Crew.TestProcesses=new Process[0];test.Check();Check(test.Ready,"game copy recognized");
@@ -109,7 +116,7 @@ partial class Pit {
   cache.Prepare(c);
   Check(cache.Copied==0,"cache reuse, "+cold+" files copied in "+firstMs+" ms cold, zero copied in "+timer.ElapsedMilliseconds+" ms warm");
   cache.Release();
-  Check(Crew.Current=="574783EA4913FF339BF96FB783371A840F218528B8C506FA47B3CAE93A525B64","standalone 8-player DLL matches launcher");
+  if(Environment.GetEnvironmentVariable("MOD_FIXTURE")!=null)Check(Crew.Current=="574783EA4913FF339BF96FB783371A840F218528B8C506FA47B3CAE93A525B64","standalone 8-player DLL matches launcher");
   string previous=Environment.GetEnvironmentVariable("PITSTOP_PREVIOUS_DLL");
   if(!string.IsNullOrEmpty(previous)){
    File.Copy(previous,privateGame.Proxy);
@@ -118,22 +125,11 @@ partial class Pit {
    cache.Release();
   }
   var tools=new LaunchImage(app,true);
-  var statsFile=Combine(tools.Root,@"mods\CrewStats\CrewStats.dll");
-  if(NativeMods.HasStats){
-   l.Apply(new[]{"Standard",NativeMods.Stats},test);
-   var roster=new Library(l.root,app);
-   Check(roster.Stats&&roster.NeedsLoader&&roster.Snapshot(true).Contains(NativeMods.Stats),"Crew Stats profile round trip");
-   tools.Prepare(c,roster);
-   Check(File.Exists(statsFile)&&File.Exists(Combine(GetDirectoryName(statsFile),"mod.toml"))&&!File.Exists(Combine(c.Root,@"mods\CrewStats\CrewStats.dll")),"Crew Stats staged privately");
-   tools.Release();
-   Check(!File.Exists(statsFile),"Crew Stats cleanup");
-  }else Block(()=>l.Apply(new[]{"Standard",NativeMods.Stats},test),"unavailable local plugin blocked");
   l.Apply(l.Snapshot(true,true,true,true,true),test);
   var chosen=new Library(l.root,app);
   Check(chosen.Toolbox&&chosen.Big&&chosen.Blade&&chosen.LongView&&chosen.Selected.Count==0,"Toolbox profile round trip");
   Block(()=>l.Apply(new[]{"Standard",NativeMods.Scale},test),"orphan add-on blocked");
   var play=tools.Prepare(c,chosen);
-  Check(File.Exists(statsFile)==NativeMods.HasStats,"combined Garage selection");
   var bangFile=Combine(play.Root,@"mods\BigBang\mod.toml");
   Check(chosen.Bang&&chosen.Snapshot(false).Contains(NativeMods.Bang)&&File.ReadAllText(bangFile).Contains("replace = \"max_charges = 10\""),"Big Bang profile and combined staging");
   var generated=Combine(Directory.CreateDirectory(Combine(play.Root,@"mods\.cache")).FullName,"rock.toml");
@@ -149,7 +145,7 @@ partial class Pit {
   tools.Release();
   Check(!File.Exists(play.Proxy)&&!File.Exists(play.Plugin)&&!File.Exists(scale)&&!File.Exists(view)&&!File.Exists(toolbox),"native payload cleanup");
   Check(!File.Exists(bangFile),"Big Bang cleanup");
-  l.Apply(l.Snapshot(false,false,false,false,null,false),test);
+  l.Apply(l.Snapshot(false,false,false,false),test);
   timer.Restart();tools.Prepare(c,l);
   Check(l.Bang&&l.NeedsLoader&&tools.Copied==0&&File.Exists(bangFile)&&!File.Exists(toolbox)&&!File.Exists(play.Plugin)&&!File.Exists(view)&&!File.Exists(scale),"Big Bang alone, warm staging "+timer.ElapsedMilliseconds+" ms");
   tools.Release();
@@ -283,7 +279,6 @@ partial class Pit {
   Block(()=>Destination("creator/other"),"invalid owner rejected");
   lib=other;ShowPage("Packs");BuildPack();Share(bundle);
   Check(main.Children.Count>=4,"pack screens loaded");
-  NativeMods.TestUpdates(tmp,Check,Block);
   Directory.Delete(app,true);
  }
 #endif

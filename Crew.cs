@@ -18,9 +18,9 @@ class Crew {
     public const string GameHash="9F02CD8C62056B51927AFB3ED1F094F2FFA8D0E5589C74083D604A2231CC906C";
     public const string Legacy="8993834D2E8FD76F67BB603CAC322BCFF6BE6C79F72BA6D6A9E5ABD602674658";
     public static string Logs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"8-player mod");
-    public static byte[] Payload { get; private set; }=Resource();
-    public static string Current { get; private set; }=Hash(new MemoryStream(Payload));
-    static readonly string Bundled=Current;
+    public static byte[] Payload { get; private set; }
+    const string Original="574783EA4913FF339BF96FB783371A840F218528B8C506FA47B3CAE93A525B64";
+    public static string Current { get; private set; }=Original;
     public static void UsePayload(byte[] payload) {
         Current=Hash(new MemoryStream(payload));
         Payload=payload;
@@ -34,10 +34,6 @@ class Crew {
         Proxy=Path.Combine(Root,"version.dll");
         Plugin=Path.Combine(Root,@"mods\big-crew\BigCrew.dll");
     }
-    static byte[] Resource() {
-        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("BigCrew.dll"))
-        using(var output=new MemoryStream()){stream.CopyTo(output);return output.ToArray();}
-    }
     internal static string Hash(Stream stream) {
         using(stream) using(var sha=SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
     }
@@ -47,7 +43,7 @@ class Crew {
             Directory.CreateDirectory(Logs);
             string path=Path.Combine(Logs,"Installer.log");
             if(new FileInfo(path).Exists && new FileInfo(path).Length>1048576) File.WriteAllText(path,"");
-            File.AppendAllText(path,DateTime.Now.ToString("s")+"  Mod pack "+NativeMods.Active+"  "+message+Environment.NewLine);
+            File.AppendAllText(path,DateTime.Now.ToString("s")+ "  "+message+Environment.NewLine);
         } catch(IOException) {} catch(UnauthorizedAccessException) {}
     }
     public static string Discover() {
@@ -74,7 +70,7 @@ class Crew {
         using(ev) return ev.WaitOne(0) && !p.HasExited;
     }
     public const string Previous="51C9C6AB35994364AE1CF87F688F2936C4CF238C8ED0212DB348280D48E3BC55";
-    static bool Owned(string hash) {return hash==Current || hash==Bundled || hash==Legacy || hash==Previous;}
+    static bool Owned(string hash) {return hash==Current || hash==Original || hash==Legacy || hash==Previous;}
     static bool Exists(string path) {
         try {
             var attr=File.GetAttributes(path);

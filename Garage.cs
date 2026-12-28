@@ -11,9 +11,11 @@ partial class Pit {
  void Status(){
   if(c==null)return;
   bool big=lib?.Big==true;
-  live.Text=(running?.Live==true?"ACTIVE":running!=null&&big?"Checking session":big?"Selected":"Off");
-  live.Foreground=B(running?.Live==true||big?mint:dim);
-  int count=lib==null?0:lib.Selected.Count+new[]{lib.Big,lib.Toolbox,lib.Blade,lib.Bang,lib.LongView,lib.Stats}.Count(x=>x);
+  if(live!=null){
+   live.Text=(running?.Live==true?"ACTIVE":running!=null&&big?"Checking session":big?"Selected":"Off");
+   live.Foreground=B(running?.Live==true||big?mint:dim);
+  }
+  int count=lib==null?0:lib.Selected.Count+lib.Extras.Count+new[]{lib.Big,lib.Toolbox,lib.Blade,lib.Bang,lib.LongView}.Count(x=>x);
   mode.Text="Steam    /    "+count+(count==1?" mod selected":" mods selected");
   ((TextBlock)((StackPanel)play.Content).Children[1]).Text=c.Busy?"Game running":"Play Dirt Town";play.IsEnabled=!c.Busy;play.Opacity=c.Busy?.55:1;
   foot.Text=c.Busy?(Tracking?"Modded session    /    Keep the launcher open until the game closes.":"Dirt Town is running    /    Close the game before launch."):"Steam build   "+c.Build+"      /      Steam files read-only      /      F5 to rescan";
@@ -26,35 +28,7 @@ partial class Pit {
   play=Btn(c==null?"Locate game":"Play Dirt Town",()=>{if(c==null)Browse();else Launch();},true,"\uE768");play.Width=201;play.Height=49;play.HorizontalAlignment=HorizontalAlignment.Left;play.Margin=new Thickness(0,26,0,0);s.Children.Add(play);
   var shade=Box(s,bg,34,0);shade.Background=new LinearGradientBrush(Color.FromArgb(185,5,11,13),Color.FromArgb(0,5,11,13),0){EndPoint=new Point(.66,0)};
   var banner=Box(shade,bg,0,0);banner.Background=new ImageBrush(hero){Stretch=Stretch.UniformToFill};banner.Height=244;main.Children.Add(banner);
-  var heading=Row(Buttons(T("My mods",22,fg,true),T("     aprismx   /   Mod pack "+NativeMods.Active,13,dim)),Buttons(
-   Btn("Check session",Session),Btn("Logs",()=>{Directory.CreateDirectory(Crew.Logs);Folder(Crew.Logs);})));
-  heading.Margin=new Thickness(0,14,0,0);main.Children.Add(heading);
-  var cards=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Margin=new Thickness(-6,0,-6,0)};
-  void Add(string name,string detail,bool selected,Action toggle,bool crew=false){
-   var title=Stack(true);title.Children.Add(T(name,17,fg,true));
-   var state=T(selected?"Selected":"Off",12,selected?mint:dim,true);
-   if(crew)live=state;
-   state.Margin=new Thickness(12,0,0,0);title.Children.Add(state);
-   var label=Stack();label.Children.Add(title);label.Children.Add(T(detail,13,dim,false,4));
-   var button=Btn(selected?"Disable":"Enable",toggle,!selected);
-   button.Width=90;
-   System.Windows.Automation.AutomationProperties.SetName(button,(selected?"Disable ":"Enable ")+name);
-   var tile=Box(Row(label,button),card,16,0);tile.Margin=new Thickness(6,10,6,0);
-   tile.ToolTip=detail;cards.Children.Add(tile);
-  }
-  bool menu=lib?.Toolbox==true,scale=lib?.Blade==true,view=lib?.LongView==true,bang=lib?.Bang==true,stats=lib?.Stats==true;
-  void Pick(bool toolbox,bool blade,bool camera,bool explosives,bool roster){
-   ClosedGame();RequireLibrary();
-   lib.Apply(lib.Snapshot(lib.Big,toolbox,blade,camera,explosives,roster),c);
-   RefreshAll();
-  }
-  Add("8-player mod","Experimental co-op for up to eight players",lib?.Big==true,ChangeCrew,true);
-  if(NativeMods.HasStats)Add("Crew Stats","Ctrl+F6 shows players and ping on site",stats,()=>Pick(menu,scale,view,bang,!stats));
-  Add("Big Bang","Experimental • Load up to 10 charges",bang,()=>Pick(menu,scale,view,!bang,stats));
-  Add("Long View","Zoom out to 300% in chase view",view,()=>Pick(menu,scale,!view,bang,stats));
-  Add("Toolbox",scale?"Disabling also turns off Blade Scale":"Edit mod settings in the game menu",menu,()=>Pick(!menu,false,view,bang,stats));
-  Add("Blade Scale",menu?"Dozer pass estimates and HUD controls":"Dozer HUD • Also enables Toolbox",scale,()=>Pick(true,!scale,view,bang,stats));
-  main.Children.Add(cards);
+  GarageCatalog();
   var links=Buttons(Btn("Browse library",()=>ShowPage("Library"),false,"\uE8F1"),Btn("Import mod",Import,false,"\uE710"));
   main.Children.Add(Box(Row(Pair("Content library",Count("Workshop")+" Workshop    /    "+Count("Local")+" selected    /    "+Count("Parked")+" parked    /    "+Count("Remote")+" remote"),links),card,16));
   Status();
@@ -69,8 +43,43 @@ partial class Pit {
   if(Tracking)throw new IOException("Finish the current session first.");game=GetDirectoryName(d.FileName);Save();RefreshAll();Recover();
  }
  void ClosedGame(){
+  if(downloading)throw new IOException("Wait for the mod download to finish.");
   if(Tracking)throw new IOException("Wait for the current session to finish.");
   if(c==null)throw new IOException("Choose the game in Settings first.");
   c.Check(true);if(c.Busy)throw new IOException("Close Dirt Town first.");
+ }
+}
+partial class Pit {
+ void GarageCatalog(){
+  live=null;
+  var heading=Row(Buttons(T("My mods",22,fg,true),T("     "+catalogStatus,13,dim)),Buttons(
+   Btn("Refresh",()=>CheckMods(false)),Btn("Check session",Session),Btn("Logs",()=>{Directory.CreateDirectory(Crew.Logs);Folder(Crew.Logs);})));
+  heading.Margin=new Thickness(0,14,0,0);main.Children.Add(heading);
+  var cards=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Margin=new Thickness(-6,0,-6,0)};
+  var keys=lib?.Snapshot(lib.Big)??new string[0];
+  foreach(var item in NativeMods.Catalog){
+   bool selected=keys.Contains(item.Key),installed=item.Installed;
+   var title=Stack(true);title.Children.Add(T(item.Name,17,fg,true));
+   var state=T(!installed?(NativeMods.Extra(item.Key)?"v":"Pack ")+item.Version:selected?"Selected":"Off",12,selected&&installed?mint:dim,true);
+   if(item.Key==Library.EightPlayer&&installed)live=state;
+   state.Margin=new Thickness(12,0,0,0);title.Children.Add(state);
+   var label=Stack();label.Children.Add(title);
+   var detail=selected&&!installed?"Download required for this profile":item.Detail;
+   if(item.Key==NativeMods.Menu&&lib?.Blade==true)detail="Disabling also turns off Blade Scale";
+   label.Children.Add(T(detail,13,dim,false,4));
+   var actions=Stack(true);
+   void ActionButton(string text,Action action,bool primary){
+    var button=Btn(text,action,primary);
+    button.IsEnabled=!downloading;
+    System.Windows.Automation.AutomationProperties.SetName(button,text+" "+item.Name);
+    actions.Children.Add(button);
+   }
+   if(installed)ActionButton(selected?"Disable":"Enable",()=>SelectMod(item.Key,!selected),false);
+   if(!installed||item.Update)ActionButton(installed?"Update":"Download",()=>DownloadMod(item),true);
+   var tile=Box(Row(label,actions),card,16,0);tile.Margin=new Thickness(6,10,6,0);
+   tile.ToolTip=item.Name+"  /  v"+item.Version+"  •  "+detail;cards.Children.Add(tile);
+  }
+  main.Children.Add(cards);
+  if(cards.Children.Count==0)main.Children.Add(Box(T(catalogStatus.StartsWith("Offline")?"No downloads yet. Connect to GitHub and click Refresh.":catalogStatus,14,dim)));
  }
 }

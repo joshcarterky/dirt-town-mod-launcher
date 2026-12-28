@@ -7,10 +7,10 @@ Windows may warn about unsigned applications. Use only a trusted release.
 Uninstall through Windows Installed apps. Profiles, backups and mods stay in place.
 
 MY MODS
-Select mods on the Garage screen before Play. Blade Scale enables Toolbox.
-Turning Toolbox off also turns Blade Scale off. Local builds with Crew Stats
-include a separate card for the Ctrl+F6 roster. Check mods updates the five
-standard mods only.
+The Garage reads GitHub releases on startup. Select Download on a card.
+After the download, Yes enables the mod for Play. No keeps it disabled.
+Blade Scale also needs Toolbox. Turning Toolbox off disables Blade Scale.
+The shared loader is included. Mods are downloaded separately.
 
 UPDATES
 Settings > Check for updates checks the latest public GitHub release.
@@ -26,12 +26,12 @@ This checks file integrity and relies on the GitHub repository being trusted.
 The installer opens after Dirt Town Mod Launcher exits. Portable copies stay in place.
 
 MOD UPDATES
-Settings > Check mods checks the five native mods as one pack. With startup
-checks enabled, the launcher checks mods after confirming it is up to date.
-Mod downloads always ask first. These unsigned DLLs come from
+Refresh in Garage or use Settings > Check mods. Choose Update on a card
+to install an available update. Unsigned native mods come from
 https://github.com/joshcarterky/dirt-town-mods/releases
-A verified pack stays available offline. The launcher keeps its built-in
-loader and fallback mods. Profiles keep the same selections across updates.
+The launcher checks the ZIP size and SHA-256 before saving the selected
+mod and required dependencies under %LOCALAPPDATA%\Pitstop\Downloads.
+They remain available offline. Only use releases from trusted publishers.
 
 TOOLBOX
 Enable Toolbox in Garage for the in-game menu. Long View has its own toggle.
@@ -48,7 +48,7 @@ FIRST RUN
 1. Check the game and player folders in Settings. The default is the most recently
    modified numeric player folder if you have several. F5 rescans the library.
 2. Close Dirt Town. In Backups, select Back up now before changing mods.
-3. In Garage, click Enable under 8-player mod or select local content in Library. Selections and profile
+3. In Garage, download the 8-player mod and choose Yes or select local content in Library. Selections and profile
    changes are saved without placing any mods in the Steam installation.
 4. Leave Steam running and press Play Dirt Town. The standard path uses Steam.
    8-player mod uses a private copy built from Steam build 27535554 at first Play.
@@ -75,7 +75,7 @@ If Steam opens the original copy, the camera change will be unavailable.
 SESSION STORAGE
 A fresh install puts Pitstop.exe at %LOCALAPPDATA%\Programs\Pitstop with Docs
 and Uninstall subfolders. User settings and data are separate in
-%LOCALAPPDATA%\Pitstop under Backups, Cache, Packs, Profiles, Sessions and
+%LOCALAPPDATA%\Pitstop under Backups, Cache, Downloads, Packs, Profiles, Sessions and
 Updates as needed. Cache is local game data. Do not redistribute it.
 With Dirt Town Mod Launcher and the game closed, the Cache folder can be removed to reclaim
 space. It is rebuilt next time you play with 8-player mod.
@@ -90,7 +90,7 @@ Game saves, settings and Workshop subscriptions remain shared with Steam play.
 UPGRADING FROM 1.3.0
 Existing Big Crew profiles still work. The Garage now calls this feature
 8-player mod. Use the same release as your friends and compare group codes.
-Pitstop bundles the mod. Leave the Steam game folder free of standalone DLLs.
+Download the mod in Garage. Leave the Steam game folder free of standalone DLLs.
 
 UPGRADING FROM 1.2 OR EARLIER
 Dirt Town Mod Launcher leaves previously installed DLLs and previously deployed local mods
@@ -131,7 +131,7 @@ You may then post the link to the Dirt Town Mod Launcher community. Review the w
 for private files before uploading. No game or launcher credentials are needed.
 
 PROFILES
-Save current records Big Bang, Long View, Toolbox, Blade Scale, the 8-player mod and selected content.
+Save current records the selected native mods and local content.
 Applying a profile updates the next launch. Copy a saved profile to share it.
 Paste profile applies matching local versions after confirmation. Copy mod list
 is a separate inventory for friends and includes Workshop URLs. It cannot be
