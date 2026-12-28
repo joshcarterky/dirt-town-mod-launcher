@@ -6,6 +6,12 @@ Manage Dirt Town mods on Windows. Save profiles, browse your Workshop inventory,
 
 ![Original Dirt Town Mod Launcher artwork](hero.png)
 
+## Garage
+
+Use **My mods** to enable or disable each mod before pressing **Play Dirt Town**. Blade Scale enables Toolbox automatically. Turning off Toolbox also turns off Blade Scale. Workshop content stays in **Library**.
+
+To upgrade from 1.4.0, close Dirt Town and choose **Settings → Check for updates**. After upgrading, choose **Settings → Auto-update** to set your preference. Automatic installation requires the installed launcher. Portable copies prompt first.
+
 ## Updating mods
 
 Choose **Settings → Check mods** for [Dirt Town Mods](https://github.com/joshcarterky/dirt-town-mods). Stable packs update all five existing mod slots independently of launcher releases. Startup checks also check mods when the launcher is current. Native downloads always require consent. The launcher checks the size, SHA-256 and fixed archive layout before replacing the local pack. This relies on the publisher and GitHub being trusted. The loader stays embedded. Profile names remain stable across versions.
@@ -16,11 +22,11 @@ Enable **Toolbox** in the Garage to open the in-game settings menu. Turn on **Bl
 
 ## Long View
 
-In Garage, choose **Enable Long View** and then **Play Dirt Town**. Scroll out to 300% in vehicle chase view. The launcher bundles the plugin and loader for Steam build 27535554. Save the selection in Profiles, on its own or with the 8-player mod and Toolbox.
+In Garage, choose **Enable** on Long View and then **Play Dirt Town**. Scroll out to 300% in vehicle chase view. The launcher bundles the plugin and loader for Steam build 27535554. Save the selection in Profiles, on its own or with the 8-player mod and Toolbox.
 
 ## Big Bang
 
-In Garage, choose Enable Big Bang and then Play Dirt Town. This experimental mod raises the dynamite limit from 3 to 10 on Steam build 27535554. It works independently of the Toolbox menu. Profiles remember the selection. Disable Big Bang to restore the normal limit. Check mods/modloader.log in the private loader cache for "rock.toml edited". Test in a backed-up solo world first. Gameplay and multiplayer are unverified.
+In Garage, choose **Enable** on Big Bang and then Play Dirt Town. This experimental mod raises the dynamite limit from 3 to 10 on Steam build 27535554. It works independently of the Toolbox menu. Profiles remember the selection. Disable Big Bang to restore the normal limit. Check mods/modloader.log in the private loader cache for "rock.toml edited". Test in a backed-up solo world first. Gameplay and multiplayer are unverified.
 
 ## Install
 
@@ -55,7 +61,7 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
 2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
 3. Set the GAME environment variable to the supported dirttown.exe path, then run `Start-Process ./Tests.exe -ArgumentList '--test','--isolated' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
-4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.3. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.4. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 
