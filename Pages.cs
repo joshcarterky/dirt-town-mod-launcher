@@ -18,16 +18,18 @@ partial class Pit {
   if(lib==null)return;
   var search=Input(query);var bar=Row(search,Btn("Clear",()=>search.Clear()));bar.Margin=new Thickness(0,14,0,10);
   main.Children.Add(T("Search by title, ID or author",13,dim,false,15));main.Children.Add(bar);
-  var filters=Stack(true);foreach(var f in new[]{"All","Workshop","Local","Parked","Remote","Issues"}){
-   int n=f=="All"?lib.mods.Count:f=="Issues"?lib.mods.Count(m=>m.issue!=""):Count(f);
+  int maps=lib.mods.Count(m=>m.map);
+  if(maps>0)main.Children.Add(T("Workshop    /    "+(Count("Workshop")-maps)+" mods  +  "+maps+" maps",13,dim));
+  var filters=new WrapPanel();foreach(var f in new[]{"All","Workshop","Maps","Local","Parked","Remote","Issues"}){
+   int n=f=="All"?lib.mods.Count:f=="Maps"?lib.mods.Count(m=>m.map):f=="Issues"?lib.mods.Count(m=>m.issue!=""):Count(f);
    filters.Children.Add(Btn((f=="Local"?"Selected":f)+"   "+n,()=>{filter=f;ShowPage(tab);},filter==f));
   }
   main.Children.Add(filters);var results=Stack();main.Children.Add(results);
   void Fill(){
    results.Children.Clear();
-   foreach(var m in lib.mods.Where(m=>(filter=="All"||filter==m.source||filter=="Issues"&&m.issue!="")&&
+   foreach(var m in lib.mods.Where(m=>(filter=="All"||filter==m.source||filter=="Maps"&&m.map||filter=="Issues"&&m.issue!="")&&
     (m.name+" "+m.author+" "+m.id+" "+GetFileName(m.path)).IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0).OrderBy(m=>m.name)){
-    var info=Pair(m.name,(m.source=="Local"?"Selected":m.source)+"    /    "+(m.author??"Unknown author")+"    /    v"+(m.version??"?")+"    /    "+m.id);
+    var info=Pair(m.name,m.map?"Workshop map    /    "+(m.author??"Unknown author")+"    /    "+m.id:(m.source=="Local"?"Selected":m.source)+"    /    "+(m.author??"Unknown author")+"    /    v"+(m.version??"?")+"    /    "+m.id);
     info.ToolTip=m.path+"\n"+string.Join("\n",m.needs.Select(x=>"Requires "+x.id+" v"+x.min+"+"));
     if(m.issue!=""){var warning=T(m.issue.Trim(),13,gold,false,4);warning.TextWrapping=TextWrapping.Wrap;info.Children.Add(warning);}
     var ops=Buttons(Btn("Folder",()=>Folder(m.path)));
@@ -59,7 +61,7 @@ partial class Pit {
    ShowPage(tab);
   },true));line.Margin=new Thickness(0,8,0,8);main.Children.Add(line);
   main.Children.Add(Box(Row(Pair("Current setup",lib.Mode("Standard")+"   /   "+Count("Local")+" local mods"),Btn("Copy mod list",()=>{
-   lib.Scan();c.Check();Copy("Dirt Town "+c.Build+"\n"+string.Join("\n",lib.Snapshot(lib.Big).Where(NativeMods.IsOption))+"\n8-player mod: "+(lib.Big?"selected":"off")+"   "+(running?.Code??"")+"\n"+string.Join("\n",lib.mods.Where(x=>x.source=="Local"||x.source=="Workshop").Select(x=>x.source+" | "+x.name+" | "+x.id+" | "+x.version+(x.local?"":" | https://steamcommunity.com/sharedfiles/filedetails/?id="+GetFileName(x.path)))));
+   lib.Scan();c.Check();Copy("Dirt Town "+c.Build+"\n"+string.Join("\n",lib.Snapshot(lib.Big).Where(NativeMods.IsOption))+"\n8-player mod: "+(lib.Big?"selected":"off")+"   "+(running?.Code??"")+"\n"+string.Join("\n",lib.mods.Where(x=>x.source=="Local"||x.source=="Workshop").Select(x=>(x.map?"Workshop map":x.source)+" | "+x.name+" | "+x.id+(x.map?"":" | "+x.version)+(x.local?"":" | https://steamcommunity.com/sharedfiles/filedetails/?id="+GetFileName(x.path)))));
   }))));
   main.Children.Add(Row(Row(T("Saved profiles",18,fg,true,22),Btn("Clear selection",()=>{ClosedGame();lib.Apply(new[]{"Standard"},c);RefreshAll();})),Btn("Paste profile",()=>{
    var lines=Clipboard.GetText().Replace("\r","").Trim().Split('\n');

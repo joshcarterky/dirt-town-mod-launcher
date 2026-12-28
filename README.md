@@ -8,7 +8,7 @@ Manage Dirt Town mods on Windows. Save profiles, browse your Workshop inventory,
 
 ## Garage
 
-Use **My mods** to enable or disable each mod before pressing **Play Dirt Town**. Blade Scale enables Toolbox automatically. Turning off Toolbox also turns off Blade Scale. Workshop content stays in **Library**.
+Use **My mods** to enable or disable each mod before pressing **Play Dirt Town**. Blade Scale enables Toolbox automatically. Turning off Toolbox also turns off Blade Scale. Library counts Workshop mods and maps together by Steam item ID. **Maps** filters the list to sites. Both folders stay read-only.
 
 To upgrade from 1.4.0, close Dirt Town and choose **Settings → Check for updates**. After upgrading, choose **Settings → Auto-update** to set your preference. Automatic installation requires the installed launcher. Portable copies prompt first.
 
@@ -63,7 +63,7 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
 2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
 3. Set the GAME environment variable to the supported dirttown.exe path, then run `Start-Process ./Tests.exe -ArgumentList '--test','--isolated' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
-4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.6. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.7. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 

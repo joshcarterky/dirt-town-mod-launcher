@@ -1,4 +1,4 @@
-Dirt Town Mod Launcher 1.4.6
+Dirt Town Mod Launcher 1.4.7
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -48,6 +48,9 @@ Its mod_configs folder persists between sessions. Save a profile to remember
 the selected mods. Disabling Toolbox clears Blade Scale and keeps Long View.
 The 8-player mod can be selected as a loader plugin. Multiplayer is unverified.
 Do not run the standalone Toolbox installer for this launcher.
+
+WORKSHOP
+Library counts synced Workshop mods and maps together. Choose Maps to see sites.
 
 FIRST RUN
 1. Check the game and player folders in Settings. The default is the most recently

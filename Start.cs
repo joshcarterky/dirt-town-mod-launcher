@@ -277,6 +277,18 @@ partial class Pit {
   var stamp=File.GetLastWriteTimeUtc(manifest);var digest=Crew.Digest(manifest);
   other.Scan();
   var subscribed=other.mods.Single(x=>x.source=="Workshop");
+  var site=Directory.CreateDirectory(Combine(player,"workshop","987654")).FullName;
+  var siteFile=Combine(site,"river.toml");
+  File.WriteAllText(siteFile,"name = \"River Quarry\"\nrecipe = []");
+  File.WriteAllText(Combine(site,"workshop.toml"),"author = \"Builder\"");
+  var siteHash=Crew.Digest(siteFile);
+  Directory.CreateDirectory(Combine(player,"workshop","123456"));
+  Directory.CreateDirectory(Combine(player,"workshop","temp"));
+  other.Scan();
+  var map=other.mods.Single(m=>m.map);
+  Check(other.mods.Count(m=>m.source=="Workshop")==2&&map.name=="River Quarry"&&map.author=="Builder"&&map.issue=="","Workshop includes maps once and skips non-item folders");
+  Check(!map.local&&map.id=="987654","map uses published ID and stays read-only");
+  Block(()=>other.Apply(new[]{"Standard",Library.Key(map)},test),"profile cannot deploy Workshop maps");
   Check(!subscribed.local,"Workshop content excluded from pack selection");
   Block(()=>other.Apply(new[]{"Standard",Library.Key(subscribed)},test),"profile cannot deploy Workshop files");
   Block(()=>other.Import(workshop),"duplicate Workshop import refused");
@@ -287,6 +299,7 @@ partial class Pit {
   other.Stage();
   Check(Directory.GetDirectories(other.Active).Length==1&&File.Exists(manifest),"only selected local mod staged");
   other.Restore();
+  Check(Crew.Digest(siteFile)==siteHash&&Directory.GetFiles(site).Length==2,"map preserved after session cleanup");
   Check(File.GetLastWriteTimeUtc(manifest)==stamp&&Crew.Digest(manifest)==digest&&Directory.GetFiles(workshop).Length==1,"Workshop folder preserved after session cleanup");
   Check(File.ReadAllText(Combine(other.Parked,"loader","audio","idle.wav"))=="test-content","nested assets preserved");
   string Sample(params string[] entries){

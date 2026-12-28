@@ -8,6 +8,26 @@ using static System.IO.Path;
 
 class Mod {
  public string path,source,id,name,author,version,picture,issue="";
+ public bool map;
+ static string MapField(string file,string field){
+  if(!File.Exists(file)||Library.Linked(file))return null;
+  using(var input=File.OpenRead(file)){
+   var bytes=new byte[4096];
+   string header=System.Text.Encoding.UTF8.GetString(bytes,0,input.Read(bytes,0,bytes.Length)).TrimStart('\uFEFF');
+   var match=Regex.Match(header,@"(?m)^\s*"+field+@"\s*=\s*[""']([^\r\n""']+)[""']");
+   return match.Success?match.Groups[1].Value:null;
+  }
+ }
+ public Mod(string dir){
+  path=dir;source="Workshop";map=true;id=GetFileName(dir);name="Map "+id;
+  try{
+   var metadata=Combine(dir,"workshop.toml");
+   author=MapField(metadata,"author");
+   var site=Directory.EnumerateFiles(dir,"*.toml").FirstOrDefault(f=>!f.Equals(metadata,StringComparison.OrdinalIgnoreCase)&&!Library.Linked(f));
+   if(site!=null)name=MapField(site,"name")??GetFileNameWithoutExtension(site);
+   else issue="Missing map file";
+  }catch(IOException){issue="Map details unavailable";}catch(UnauthorizedAccessException){issue="Map details unavailable";}
+ }
  public bool local=>source=="Local"||source=="Parked";
  public List<(string id,int min)> needs=new List<(string,int)>();
  public Mod(string dir,string type,Dictionary<string,string> pics){
@@ -60,8 +80,17 @@ partial class Library {
      mods.Add(item);
     }
   }
-  var available=mods.Where(x=>x.source=="Game"||x.source=="Local"||x.source=="Workshop").ToLookup(x=>x.id);
-  foreach(var m in mods.Where(x=>x.source!="Remote"&&x.source!="Parked")){
+  // Dirt Town keeps Workshop sites separate. Count each published file ID once.
+  var sites=Combine(root,"workshop");
+  if(Directory.Exists(sites)&&!Linked(sites)){
+   var seen=new HashSet<string>(mods.Where(x=>x.source=="Workshop").Select(x=>GetFileName(x.path)));
+   foreach(var dir in Directory.EnumerateDirectories(sites)){
+    var key=GetFileName(dir);
+    if(ulong.TryParse(key,out var number)&&number>0&&seen.Add(key)&&!Linked(dir))mods.Add(new Mod(dir));
+   }
+  }
+  var available=mods.Where(x=>!x.map&&(x.source=="Game"||x.source=="Local"||x.source=="Workshop")).ToLookup(x=>x.id);
+  foreach(var m in mods.Where(x=>!x.map&&x.source!="Remote"&&x.source!="Parked")){
    if(m.id!=null&&available[m.id].Count()>1)m.issue+=" Duplicate ID: "+m.id;
    foreach(var n in m.needs)if(!available[n.id].Any(x=>n.min==0||int.TryParse(x.version,out var v)&&v>=n.min))m.issue+=" Needs "+n.id+" v"+n.min+"+";
   }
