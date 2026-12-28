@@ -74,12 +74,24 @@ partial class Pit {
    void ActionButton(string text,Action action,bool primary){
     var button=Btn(text,action,primary);
     button.IsEnabled=!downloading;
+    button.Padding=new Thickness(9,0,9,0);
     System.Windows.Automation.AutomationProperties.SetName(button,text+" "+item.Name);
     actions.Children.Add(button);
    }
+   ActionButton("Feedback",()=>Feedback(item),false);
    if(installed)ActionButton(selected?"Disable":"Enable",()=>SelectMod(item.Key,!selected),false);
    if(!installed||item.Update)ActionButton(installed?"Update":"Download",()=>DownloadMod(item),true);
-   var tile=Box(Row(label,actions),card,16,0);tile.Margin=new Thickness(6,10,6,0);
+   var tile=Box(Row(label,actions),card,16,0);
+   // Keep names and actions readable at narrow widths and when Update is available.
+   tile.SizeChanged+=(sender,args)=>{
+    bool wrap=args.NewSize.Width<455||item.Update;
+    if(wrap&&tile.Child is Grid row){
+     row.Children.Clear();var lines=Stack();lines.Children.Add(label);
+     actions.Margin=new Thickness(-7,10,0,0);lines.Children.Add(actions);tile.Child=lines;
+    }else if(!wrap&&tile.Child is StackPanel lines){
+     lines.Children.Clear();actions.Margin=new Thickness(0);tile.Child=Row(label,actions);
+    }
+   };tile.Margin=new Thickness(6,10,6,0);
    tile.ToolTip=item.Name+"  /  "+item.VersionLabel+"  •  "+item.Detail;cards.Children.Add(tile);
   }
   main.Children.Add(cards);

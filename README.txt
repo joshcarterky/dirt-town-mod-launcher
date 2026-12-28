@@ -1,4 +1,4 @@
-Dirt Town Mod Launcher 1.4.8
+Dirt Town Mod Launcher 1.4.9
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -79,6 +79,14 @@ Long View works independently of the Toolbox toggle. If you select the
 8-player mod too, the launcher stages it as a plugin for the same loader.
 Look for Long View ready in Cache\Dirt Town\27535554-Toolbox\mods\modloader.log.
 If Steam opens the original copy, the camera change will be unavailable.
+
+FEEDBACK
+Choose Feedback beside a Garage mod. The optional message and versions
+appear in the GitHub draft URL. Sign in, review and submit on GitHub.
+To include a log, select a session, review and edit the excerpt, then
+choose Save .txt. Drag the saved file into the draft only if you want it
+to be public. Remove private details first. No logs upload automatically.
+https://github.com/joshcarterky/dirt-town-mods/issues
 
 LOGS
 Open Logs to see local game, launcher and mod loader logs. Click Refresh

@@ -32,6 +32,12 @@ partial class Pit {
      var visual=new DrawingVisual();using(var dc=visual.RenderOpen()){dc.DrawRectangle(new VisualBrush(panel){ViewboxUnits=BrushMappingMode.Absolute,Viewbox=new Rect(0,0,1114,803)},null,new Rect(0,0,1114,803));}
      bmp.Render(visual);var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));using(var f=File.Create(screen+".png"))enc.Save(f);
     }
+    var feedback=window.FeedbackPanel(NativeMods.Catalog.First(x=>x.Key==NativeMods.Menu),null);
+    var sample=new Border{Background=B(bg),Child=feedback};
+    sample.Measure(new Size(700,700));sample.Arrange(new Rect(0,0,700,700));sample.UpdateLayout();
+    var screenshot=new System.Windows.Media.Imaging.RenderTargetBitmap(700,700,96,96,PixelFormats.Pbgra32);
+    screenshot.Render(sample);var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(screenshot));
+    using(var f=File.Create("Feedback.png"))png.Save(f);
     window.Test();return;
    }
 #else
@@ -54,9 +60,11 @@ partial class Pit {
   void Check(bool ok,string label){if(!ok)throw new Exception(label);File.AppendAllText("test.log","PASS "+label+"\n");}
   void Block(Action a,string label){try{a();}catch(IOException){Check(true,label);return;}throw new Exception(label);}
   CheckLogs(Check);
+  CheckFeedback(Check);
   ShowPage("Garage");
   var tiles=main.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single();
   Check(tiles.Children.Count==6,"Garage shows six compatible downloads");
+  Check(tiles.Children.Cast<Border>().All(b=>((Grid)b.Child).Children.OfType<StackPanel>().SelectMany(panel=>panel.Children.OfType<Button>()).Any(btn=>System.Windows.Automation.AutomationProperties.GetName(btn).StartsWith("Feedback "))),"feedback on every Garage card");
   NativeMods.TestDownloads(app,Check,Block);
   ShowPage("Garage");
    void Click(string name){
