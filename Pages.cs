@@ -96,7 +96,8 @@ partial class Pit {
    main.Children.Add(Box(Row(Pair(title,sub),Btn(value?on:off,()=>{set(!value);Save();ShowPage(tab);},value)),card,15,9));
   }
   main.Children.Add(Box(Row(Pair("Dirt Town Mod Launcher "+DisplayVersion,"Stable releases from GitHub"),Buttons(Btn("Releases",()=>Open(ReleasePage)),Btn("Check for updates",()=>CheckUpdates(false),true)))));
-  main.Children.Add(Box(Row(Pair("My mods","The Garage checks GitHub at startup. Download mods individually."),
+  Option("Check mod updates at startup","Compare downloaded mods with GitHub releases. Updates always ask first.",checkModsOnStart,v=>checkModsOnStart=v);
+  main.Children.Add(Box(Row(Pair("My mods","Check now for new mods and updates to existing downloads."),
    Buttons(Btn("Mod releases",()=>Open(NativeMods.Releases)),Btn("Check mods",()=>CheckMods(false),true)))));
   var choices=Stack(true);
   foreach(var item in new[]{(UpdateMode.Manual,"Manual"),(UpdateMode.Ask,"Ask first"),(UpdateMode.Automatic,"Automatic")}){

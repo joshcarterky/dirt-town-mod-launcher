@@ -60,13 +60,14 @@ partial class Pit {
   foreach(var item in NativeMods.Catalog){
    bool selected=keys.Contains(item.Key),installed=item.Installed;
    var title=Stack(true);title.Children.Add(T(item.Name,17,fg,true));
-   var state=T(!installed?(NativeMods.Extra(item.Key)?"v":"Pack ")+item.Version:selected?"Selected":"Off",12,selected&&installed?mint:dim,true);
+   var state=T(!installed?item.VersionLabel:selected?"Selected":"Off",12,selected&&installed?mint:dim,true);
    if(item.Key==Library.EightPlayer&&installed)live=state;
    state.Margin=new Thickness(12,0,0,0);title.Children.Add(state);
    var label=Stack();label.Children.Add(title);
    var detail=selected&&!installed?"Download required for this profile":item.Detail;
    if(item.Key==NativeMods.Menu&&lib?.Blade==true)detail="Disabling also turns off Blade Scale";
-   label.Children.Add(T(detail,13,dim,false,4));
+   if(installed)detail=item.VersionLabel+(item.Update?"":"   •   "+detail);
+   label.Children.Add(T(detail,13,item.Update?gold:dim,false,4));
    var actions=Stack(true);
    void ActionButton(string text,Action action,bool primary){
     var button=Btn(text,action,primary);
@@ -77,9 +78,9 @@ partial class Pit {
    if(installed)ActionButton(selected?"Disable":"Enable",()=>SelectMod(item.Key,!selected),false);
    if(!installed||item.Update)ActionButton(installed?"Update":"Download",()=>DownloadMod(item),true);
    var tile=Box(Row(label,actions),card,16,0);tile.Margin=new Thickness(6,10,6,0);
-   tile.ToolTip=item.Name+"  /  v"+item.Version+"  •  "+detail;cards.Children.Add(tile);
+   tile.ToolTip=item.Name+"  /  "+item.VersionLabel+"  •  "+item.Detail;cards.Children.Add(tile);
   }
   main.Children.Add(cards);
-  if(cards.Children.Count==0)main.Children.Add(Box(T(catalogStatus.StartsWith("Offline")?"No downloads yet. Connect to GitHub and click Refresh.":catalogStatus,14,dim)));
+  if(cards.Children.Count==0)main.Children.Add(Box(T(catalogStatus.StartsWith("Offline")?"No downloads yet. Connect to GitHub and click Refresh.":!checkModsOnStart&&!loadingMods?"Click Refresh to browse mods and check for updates.":catalogStatus,14,dim)));
  }
 }

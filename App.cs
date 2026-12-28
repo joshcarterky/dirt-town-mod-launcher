@@ -62,7 +62,7 @@ partial class Pit : Window {
  bool Yes(string msg)=>MessageBox.Show(this,msg,"Dirt Town Mod Launcher",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
  void Info(string msg)=>MessageBox.Show(this,msg,"Dirt Town Mod Launcher");
  void Copy(string text){Clipboard.SetText(text);foot.Text="Copied to clipboard";}
- void Save(){Directory.CreateDirectory(app);File.WriteAllLines(config,new[]{game,account,backup.ToString(),mini.ToString(),"False",confirm.ToString(),watch.ToString(),(updates!=UpdateMode.Manual).ToString(),(updates==UpdateMode.Automatic).ToString()});}
+ void Save(){Directory.CreateDirectory(app);File.WriteAllLines(config,new[]{game,account,backup.ToString(),mini.ToString(),"False",confirm.ToString(),watch.ToString(),(updates!=UpdateMode.Manual).ToString(),(updates==UpdateMode.Automatic).ToString(),checkModsOnStart.ToString()});}
  string[] Accounts()=>Directory.Exists(data)?Directory.GetDirectories(data).Where(d=>ulong.TryParse(GetFileName(d),out _)).OrderByDescending(Directory.GetLastWriteTimeUtc).ToArray():new string[0];
  void Scan(){
   thumbs.Clear();c=null;lib=null;
@@ -85,6 +85,8 @@ partial class Pit : Window {
   game=prefs.ElementAtOrDefault(0);if(!File.Exists(Combine(game??"","dirttown.exe")))game=Crew.Discover();
   account=Accounts().FirstOrDefault(x=>x==prefs.ElementAtOrDefault(1))??Accounts().FirstOrDefault();
   backup=prefs.ElementAtOrDefault(2)=="True";mini=prefs.ElementAtOrDefault(3)=="True";confirm=prefs.ElementAtOrDefault(5)!="False";watch=prefs.ElementAtOrDefault(6)!="False";
+  checkModsOnStart=ReadModChecks(prefs);
+  if(!checkModsOnStart)catalogStatus="Manual checks  /  Refresh to check GitHub";
   string warning=null;
   try{NativeMods.Load(app);}catch(Exception ex){warning="Some downloads are unavailable. Refresh My mods in the Garage.\n"+ex.Message;}
   try{Scan();Recover();}catch(Exception ex){warning=ex.Message;}

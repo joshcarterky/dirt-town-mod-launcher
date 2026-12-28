@@ -23,10 +23,21 @@ static partial class NativeMods {
   public Pit.Asset Asset;
   public Dictionary<string,byte[]> Files;
   public bool Installed=>Local.ContainsKey(Key);
-  public bool Update=>Installed&&Local[Key].Version<Version;
+  public Version InstalledVersion=>Installed?Local[Key].Version:null;
+  public bool Update=>Installed&&InstalledVersion<Version;
+  public string VersionLabel=>(Extra(Key)?"v":"Pack ")+(InstalledVersion??Version)+(Update?" → "+Version:"");
   public Item(string key,string name,string folder,string detail){
    Key=key;Name=name;Folder=folder;Detail=detail;
   }
+ }
+ public static string Summary(){
+  int total=Local.Count;
+  if(total==0)return Remote.Count==0?"No compatible releases":Remote.Count+" available to download";
+  int unknown=Local.Keys.Count(k=>!Remote.ContainsKey(k));
+  int available=Remote.Values.Count(x=>x.Update);
+  string result=available>0?available+(available==1?" update available":" updates available"):
+   unknown>0?"No updates found":total+" up to date";
+  return unknown==0?result:unknown==total?total+" without a matching release":result+"  /  "+unknown+" unmatched";
  }
  static IEnumerable<Item> PackItems(){
   yield return new Item(Library.EightPlayer,"8-player mod","big-crew","Experimental co-op for up to eight players");
@@ -152,7 +163,8 @@ static partial class NativeMods {
 }
 
 partial class Pit {
- bool loadingMods,downloading;
+ bool loadingMods,downloading,checkModsOnStart;
+ static bool ReadModChecks(string[] prefs)=>prefs.ElementAtOrDefault(9)!="False";
  string catalogStatus="Checking GitHub…";
  static HttpClient ModClient(){
   ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12;
@@ -161,13 +173,15 @@ partial class Pit {
   return http;
  }
  async void CheckMods(bool startup){
-  if(loadingMods||downloading)return;
+  if(loadingMods||downloading||(startup&&!checkModsOnStart))return;
   loadingMods=true;
+  catalogStatus="Checking GitHub…";
+  if(tab=="Garage"&&!startup)ShowPage("Garage");
   try{
    using(var http=ModClient()){
     var json=await http.GetStringAsync("https://api.github.com/repos/"+NativeMods.Repo+"/releases?per_page=100");
     NativeMods.Discover(json);
-    catalogStatus=NativeMods.Catalog.Any()?"GitHub  /  "+NativeMods.Repo:"No compatible releases";
+    catalogStatus=NativeMods.Summary();
    }
   }catch(Exception){catalogStatus="Offline  /  Showing saved mods";}
   finally{loadingMods=false;}
@@ -198,7 +212,7 @@ partial class Pit {
    ClosedGame();RequireLibrary();
    var dependency=item.Key==NativeMods.Scale?NativeMods.Catalog.First(x=>x.Key==NativeMods.Menu):null;
    bool needMenu=dependency!=null&&!dependency.Installed;
-   if(!DownloadPrompt("Download "+item.Name+(needMenu?" and its required Toolbox mod":"")+" from "+NativeMods.Repo+"?\n\nThese unsigned mods run native code. Continue only if you trust this publisher."))return;
+   if(!DownloadPrompt((item.Update?"Update ":"Download ")+item.Name+(item.Update?" ("+item.VersionLabel+")":"")+(needMenu?" and its required Toolbox mod":"")+" from "+NativeMods.Repo+"?\n\nThese unsigned mods run native code. Continue only if you trust this publisher."))return;
    downloading=true;
    catalogStatus="Downloading "+item.Name+"…";ShowPage("Garage");
    byte[] data;
@@ -222,7 +236,7 @@ partial class Pit {
 #endif
   }
   finally{
-   downloading=false;catalogStatus="GitHub  /  "+NativeMods.Repo;
+   downloading=false;catalogStatus=NativeMods.Summary();
    if(IsVisible&&!packing&&tab=="Garage")ShowPage("Garage");
   }
  }
@@ -284,6 +298,17 @@ static partial class NativeMods {
   foreach(var i in Remote.Values.Where(x=>!x.Installed))Install(root,i,DownloadFixture(i));
   Local.Clear();Load(root);
   check(Local.Count==6&&Local["repo:true-mph"].Files.Count==2,"offline reload includes standalone without installer or loader");
+  check(Summary()=="6 up to date","verified downloads match releases");
+  var mph=Remote["repo:true-mph"];var current=mph.Version;
+  mph.Version=new Version(1,10);
+  check(Summary()=="1 update available"&&mph.VersionLabel=="v1.0 → 1.10","compare installed and available versions numerically");
+  var bang=Remote[Bang];var before=bang.Version;
+  bang.Version=new Version(2,0,0);
+  check(Summary()=="2 updates available"&&bang.Update,"count pack and standalone updates");
+  bang.Version=before;mph.Version=current;
+  Remote.Remove(mph.Key);
+  check(Summary().Contains("unmatched"),"missing release is not reported as current");
+  Remote.Add(mph.Key,mph);
   var folder=Combine(root,"offline");
   var lib=new Library(root,root);lib.Extras.Add("repo:true-mph");
   Stage(folder,lib);

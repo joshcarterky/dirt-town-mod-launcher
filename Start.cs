@@ -23,7 +23,7 @@ partial class Pit {
      File.WriteAllLines(config,new[]{GetDirectoryName(GetFullPath(source)),accountRoot});
     }
     NativeMods.TestCatalog();
-    var window=new Pit();window.catalogStatus="GitHub  /  "+NativeMods.Repo;window.timer.Stop();window.Width=1130;window.Height=842;
+    var window=new Pit();window.catalogStatus=NativeMods.Summary();window.timer.Stop();window.Width=1130;window.Height=842;
     var dock=(UIElement)window.Content;window.Content=null;window.Content=new Border{Child=dock,Background=B(bg)};
     foreach(var screen in new[]{"Garage","Library","Packs","Settings","Profiles","Backups"}){
      window.ShowPage(screen);var panel=(FrameworkElement)window.Content;
@@ -194,6 +194,11 @@ partial class Pit {
   Block(()=>cache.Prepare(c),"foreign cache DLL refused");
   Check(File.ReadAllText(privateGame.Proxy)=="foreign","foreign cache bytes preserved");
   var legacyPrefs=new string[8];
+  Check(ReadModChecks(legacyPrefs),"existing installations keep startup mod checks");
+  checkModsOnStart=false;Save();CheckMods(true);
+  Check(!loadingMods&&!ReadModChecks(File.ReadAllLines(config)),"disabled startup check saved and skipped");
+  checkModsOnStart=true;Save();
+  Check(ReadModChecks(File.ReadAllLines(config)),"startup mod checks re-enabled");
   Check(ReadUpdates(legacyPrefs)==UpdateMode.Manual,"default manual updates");
   legacyPrefs[7]="True";
   Check(ReadUpdates(legacyPrefs)==UpdateMode.Ask,"previous startup checks still prompt");
