@@ -1,10 +1,16 @@
-﻿Dirt Town Mod Launcher 1.4.3
+Dirt Town Mod Launcher 1.4.4
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
 Alternatively extract the portable ZIP outside the game and open Pitstop.exe.
 Windows may warn about unsigned applications. Use only a trusted release.
 Uninstall through Windows Installed apps. Profiles, backups and mods stay in place.
+
+MY MODS
+Select mods on the Garage screen before Play. Blade Scale enables Toolbox.
+Turning Toolbox off also turns Blade Scale off. Local builds with Crew Stats
+include a separate card for the Ctrl+F6 roster. Check mods updates the five
+standard mods only.
 
 UPDATES
 Settings > Check for updates checks the latest public GitHub release.

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -52,6 +52,24 @@ partial class Pit {
   File.WriteAllText("test.log","Live scan "+c?.Build+" | "+lib?.mods.Count+" mods | "+lib?.mods.Count(x=>x.issue!="")+" issues | "+lib?.mods.Count(x=>x.picture!=null)+" pictures\n");
   void Check(bool ok,string label){if(!ok)throw new Exception(label);File.AppendAllText("test.log","PASS "+label+"\n");}
   void Block(Action a,string label){try{a();}catch(IOException){Check(true,label);return;}throw new Exception(label);}
+  ShowPage("Garage");
+  var tiles=main.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single();
+  Check(tiles.Children.Count==(NativeMods.HasStats?6:5),"Garage shows every bundled mod");
+  if(data==Combine(app,"accounts")){
+   void Click(string name){
+    var grid=main.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single();
+    var button=grid.Children.Cast<Border>().SelectMany(b=>((Grid)b.Child).Children.OfType<Button>())
+     .Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)==name);
+    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   }
+   Click("Enable Blade Scale");
+   Check(lib.Toolbox&&lib.Blade&&mode.Text.Contains("2 mods selected"),"Garage enables Blade Scale with Toolbox");
+   if(NativeMods.HasStats)Click("Enable Crew Stats");
+   Click("Disable Toolbox");
+   Check(!lib.Toolbox&&!lib.Blade&&lib.Stats==NativeMods.HasStats,"Garage clears dependent only");
+   if(NativeMods.HasStats)Click("Disable Crew Stats");
+   Check(mode.Text.Contains("0 mods selected"),"Garage clears mod count");
+  }
   var tmp=Combine(app,"test");Directory.CreateDirectory(tmp);var test=new Crew(Directory.CreateDirectory(Combine(tmp,"source-game")).FullName);var cache=new LaunchImage(app);
   File.WriteAllText(test.Game,"unsupported");Block(()=>cache.Prepare(test),"unsupported game blocked");
   File.Copy(c.Game,test.Game,true);Crew.TestProcesses=new[]{Process.GetCurrentProcess()};Block(()=>cache.Prepare(test),"running game blocks changes");Crew.TestProcesses=new Process[0];test.Check();Check(test.Ready,"game copy recognized");
@@ -100,11 +118,22 @@ partial class Pit {
    cache.Release();
   }
   var tools=new LaunchImage(app,true);
+  var statsFile=Combine(tools.Root,@"mods\CrewStats\CrewStats.dll");
+  if(NativeMods.HasStats){
+   l.Apply(new[]{"Standard",NativeMods.Stats},test);
+   var roster=new Library(l.root,app);
+   Check(roster.Stats&&roster.NeedsLoader&&roster.Snapshot(true).Contains(NativeMods.Stats),"Crew Stats profile round trip");
+   tools.Prepare(c,roster);
+   Check(File.Exists(statsFile)&&File.Exists(Combine(GetDirectoryName(statsFile),"mod.toml"))&&!File.Exists(Combine(c.Root,@"mods\CrewStats\CrewStats.dll")),"Crew Stats staged privately");
+   tools.Release();
+   Check(!File.Exists(statsFile),"Crew Stats cleanup");
+  }else Block(()=>l.Apply(new[]{"Standard",NativeMods.Stats},test),"unavailable local plugin blocked");
   l.Apply(l.Snapshot(true,true,true,true,true),test);
   var chosen=new Library(l.root,app);
   Check(chosen.Toolbox&&chosen.Big&&chosen.Blade&&chosen.LongView&&chosen.Selected.Count==0,"Toolbox profile round trip");
   Block(()=>l.Apply(new[]{"Standard",NativeMods.Scale},test),"orphan add-on blocked");
   var play=tools.Prepare(c,chosen);
+  Check(File.Exists(statsFile)==NativeMods.HasStats,"combined Garage selection");
   var bangFile=Combine(play.Root,@"mods\BigBang\mod.toml");
   Check(chosen.Bang&&chosen.Snapshot(false).Contains(NativeMods.Bang)&&File.ReadAllText(bangFile).Contains("replace = \"max_charges = 10\""),"Big Bang profile and combined staging");
   var generated=Combine(Directory.CreateDirectory(Combine(play.Root,@"mods\.cache")).FullName,"rock.toml");
@@ -120,7 +149,7 @@ partial class Pit {
   tools.Release();
   Check(!File.Exists(play.Proxy)&&!File.Exists(play.Plugin)&&!File.Exists(scale)&&!File.Exists(view)&&!File.Exists(toolbox),"native payload cleanup");
   Check(!File.Exists(bangFile),"Big Bang cleanup");
-  l.Apply(l.Snapshot(false,false,false,false),test);
+  l.Apply(l.Snapshot(false,false,false,false,null,false),test);
   timer.Restart();tools.Prepare(c,l);
   Check(l.Bang&&l.NeedsLoader&&tools.Copied==0&&File.Exists(bangFile)&&!File.Exists(toolbox)&&!File.Exists(play.Plugin)&&!File.Exists(view)&&!File.Exists(scale),"Big Bang alone, warm staging "+timer.ElapsedMilliseconds+" ms");
   tools.Release();

@@ -102,24 +102,26 @@ partial class Library {
  public static string Key(Mod m)=>GetFileName(m.path)+" | "+m.id+" | "+m.version;
  public const string EightPlayer="8-player mod 1.1.0";
  public static bool IsEightPlayer(string value)=>value==EightPlayer||value=="Big Crew 1.1.0";
- public bool Toolbox,Blade,LongView,Bang;
+ public bool Toolbox,Blade,LongView,Bang,Stats;
  public string Mode(string fallback){
   var names=new List<string>();
+  if(Stats)names.Add("Crew Stats");
   if(Big)names.Add("8-player mod");
   if(LongView)names.Add("Long View");
   if(Bang)names.Add("Big Bang");
   if(Toolbox)names.Add("Toolbox");
   return names.Count==0?fallback:string.Join(" + ",names);
  }
- public bool NeedsLoader=>Toolbox||LongView||Bang;
+ public bool NeedsLoader=>Stats||Toolbox||LongView||Bang;
  public string[] Snapshot(bool crew)=>Snapshot(crew,Toolbox,Blade,LongView);
- public string[] Snapshot(bool crew,bool toolbox,bool blade,bool view,bool? bang=null){
+ public string[] Snapshot(bool crew,bool toolbox,bool blade,bool view,bool? bang=null,bool? stats=null){
   var lines=new List<string>{crew?EightPlayer:"Standard"};
   if(toolbox){
    lines.Add(NativeMods.Menu);
    if(blade)lines.Add(NativeMods.Scale);
   }
   if(view)lines.Add(NativeMods.View);
+  if(stats??Stats)lines.Add(NativeMods.Stats);
   if(bang??Bang)lines.Add(NativeMods.Bang);
   return lines.Concat(Selected.OrderBy(x=>x)).ToArray();
  }
@@ -129,6 +131,7 @@ partial class Library {
   Big=IsEightPlayer(lines.FirstOrDefault());
   Toolbox=lines.Contains(NativeMods.Menu);
   Blade=Toolbox&&lines.Contains(NativeMods.Scale);
+  Stats=lines.Contains(NativeMods.Stats);
   Bang=lines.Contains(NativeMods.Bang);
   LongView=lines.Contains(NativeMods.View);
   Selected=new HashSet<string>(lines.Skip(1).Where(k=>!NativeMods.IsOption(k)),StringComparer.OrdinalIgnoreCase);
@@ -139,6 +142,7 @@ partial class Library {
   if(!enable&&profile.FirstOrDefault()!="Standard")throw new IOException("Invalid profile.");
   if(enable&&!source.Ready)throw new IOException("8-player mod requires Steam build 27535554.");
   if(profile.Any(NativeMods.IsOption)&&!source.Ready)throw new IOException("Native mods require Steam build 27535554.");
+  if(profile.Contains(NativeMods.Stats)&&!NativeMods.HasStats)throw new IOException("Crew Stats requires the local launcher build.");
   if(!profile.Contains(NativeMods.Menu)&&profile.Contains(NativeMods.Scale))throw new IOException("Enable Toolbox for Blade Scale.");
   if(profile.Skip(1).Where(k=>!NativeMods.IsOption(k)).Any(k=>mods.Count(x=>x.local&&Key(x)==k)!=1))throw new IOException("A mod is missing or changed version. Review the selection.");
   Directory.CreateDirectory(SessionDir);
