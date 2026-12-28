@@ -14,7 +14,7 @@ To upgrade from 1.4.0, close Dirt Town and choose **Settings → Check for updat
 
 ## Updating mods
 
-Turn **Settings → Check mod updates at startup** on or off independently of launcher updates. Local file checks always run. When enabled, the Garage compares downloaded versions with [Dirt Town Mods releases](https://github.com/joshcarterky/dirt-town-mods/releases) when the launcher opens. Use **Refresh** or **Settings → Check mods** to check again. Choose **Download** on a card. After verification, **Yes** selects it for Play. **No** leaves it downloaded and disabled. Select **Update** when a newer release is available. The launcher includes the shared loader only. Downloads remain available offline.
+Turn **Settings → Check mod updates at startup** on or off independently of launcher updates. Local file checks always run. When enabled, the Garage compares downloaded versions with [Dirt Town Mods releases](https://github.com/joshcarterky/dirt-town-mods/releases) when the launcher opens. Use **Refresh** or **Settings → Check mods** to check again. Choose **Download** on a card. After verification, **Yes** selects it for Play. **No** leaves it downloaded and disabled. Select **Update** when a newer release is available. Updates keep installed downloads and each player’s enabled or disabled selections. Only a first download asks whether to enable the mod. The launcher includes the shared loader only. Downloads remain available offline.
 
 GitHub supplies each ZIP's size and SHA-256. Only trust mods from a publisher you trust. The five original cards share a release ZIP. Only the selected mod and required dependencies are saved. Standalone stable releases use tags such as **true-mph-v1.0** with one ZIP containing **mods/TrueMPH/mod.toml** and **mods/TrueMPH/TrueMPH.dll**. The launcher ignores standalone installers and replacement loaders. The catalog checks the 100 most recent releases.
 
@@ -63,7 +63,7 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
 2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
 3. Set the GAME environment variable to the supported dirttown.exe path, then run `Start-Process ./Tests.exe -ArgumentList '--test','--isolated' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
-4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.5. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.6. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 

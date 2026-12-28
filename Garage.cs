@@ -12,7 +12,7 @@ partial class Pit {
   if(c==null)return;
   bool big=lib?.Big==true;
   if(live!=null){
-   live.Text=(running?.Live==true?"ACTIVE":running!=null&&big?"Checking session":big?"Selected":"Off");
+   live.Text=(running?.Live==true?"ACTIVE":running!=null&&big?"Checking session":big?"Enabled":"Disabled");
    live.Foreground=B(running?.Live==true||big?mint:dim);
   }
   int count=lib==null?0:lib.Selected.Count+lib.Extras.Count+new[]{lib.Big,lib.Toolbox,lib.Blade,lib.Bang,lib.LongView}.Count(x=>x);
@@ -52,7 +52,9 @@ partial class Pit {
 partial class Pit {
  void GarageCatalog(){
   live=null;
-  var heading=Row(Buttons(T("My mods",22,fg,true),T("     "+catalogStatus,13,dim)),Buttons(
+  int installedCount=NativeMods.Catalog.Count(item=>item.Installed);
+  string inventory=installedCount==0?"":installedCount+" installed  /  ";
+  var heading=Row(Buttons(T("My mods",22,fg,true),T("     "+inventory+catalogStatus,13,dim)),Buttons(
    Btn("Refresh",()=>CheckMods(false)),Btn("Check session",Session),Btn("Logs",()=>{Directory.CreateDirectory(Crew.Logs);Folder(Crew.Logs);})));
   heading.Margin=new Thickness(0,14,0,0);main.Children.Add(heading);
   var cards=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Margin=new Thickness(-6,0,-6,0)};
@@ -60,7 +62,7 @@ partial class Pit {
   foreach(var item in NativeMods.Catalog){
    bool selected=keys.Contains(item.Key),installed=item.Installed;
    var title=Stack(true);title.Children.Add(T(item.Name,17,fg,true));
-   var state=T(!installed?item.VersionLabel:selected?"Selected":"Off",12,selected&&installed?mint:dim,true);
+   var state=T(!installed?item.VersionLabel:selected?"Enabled":"Disabled",12,selected&&installed?mint:dim,true);
    if(item.Key==Library.EightPlayer&&installed)live=state;
    state.Margin=new Thickness(12,0,0,0);title.Children.Add(state);
    var label=Stack();label.Children.Add(title);

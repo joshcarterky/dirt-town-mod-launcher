@@ -94,6 +94,8 @@ partial class Pit : Window {
   if(warning!=null)ContentRendered+=(o,e)=>Info(warning);
   timer.Tick+=(o,e)=>Tick();
   updates=ReadUpdates(prefs);
+  // Pin an automatically chosen account before an update can change folder ordering.
+  if(account!=null&&string.IsNullOrEmpty(prefs.ElementAtOrDefault(1)))Run(Save);
   ContentRendered+=(o,e)=>CheckMods(true);
   ContentRendered+=StartupUpdates;
   timer.Start();

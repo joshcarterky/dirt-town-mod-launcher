@@ -58,13 +58,13 @@ partial class Pit {
   Check(tiles.Children.Count==6,"Garage shows six compatible downloads");
   NativeMods.TestDownloads(app,Check,Block);
   ShowPage("Garage");
-  if(data==Combine(app,"accounts")){
    void Click(string name){
     var grid=main.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single();
     var button=grid.Children.Cast<Border>().SelectMany(b=>((Grid)b.Child).Children.OfType<StackPanel>().SelectMany(panel=>panel.Children.OfType<Button>()))
      .Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)==name);
     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
    }
+  if(data==Combine(app,"accounts")){
    answer=false;Click("Download Long View");
    Check(prompts==2&&!lib.LongView&&NativeMods.Catalog.Single(i=>i.Key==NativeMods.View).Installed,"decline use keeps download disabled");
    answer=true;Click("Download Blade Scale");
@@ -77,6 +77,30 @@ partial class Pit {
    Check(mode.Text.Contains("0 mods selected"),"Garage clears mod count");
   }
   NativeMods.TestOffline(app,Check);
+  if(data==Combine(app,"accounts")){
+   Click("Enable Blade Scale");Click("Enable True MPH");
+   var secondRoot=Directory.CreateDirectory(Combine(data,"2")).FullName;
+   var secondPlayer=new Library(secondRoot,app);
+   secondPlayer.Apply(new[]{"Standard",NativeMods.View},c);
+   var firstPath=Combine(app,"Sessions","1","selection.txt");
+   var secondPath=Combine(app,"Sessions","2","selection.txt");
+   var original=Crew.Digest(firstPath);var otherPlayer=Crew.Digest(secondPath);
+   NativeMods.TestUpgradeCatalog();ShowPage("Garage");
+   int beforePrompts=prompts;answer=false;
+   Click("Update Toolbox");Click("Update Long View");Click("Update True MPH");
+   Check(prompts==beforePrompts+3,"updates ask for approval only, never re-prompt for activation");
+   Check(Crew.Digest(firstPath)==original&&Crew.Digest(secondPath)==otherPlayer,"updates preserve both players' selections byte for byte");
+   NativeMods.TestColdStart();
+   var reopened=new Pit();reopened.timer.Stop();
+   Check(reopened.account==account&&reopened.lib.Toolbox&&reopened.lib.Blade&&!reopened.lib.LongView&&reopened.lib.Extras.Contains("repo:true-mph"),"offline restart preserves active account, dependencies and disabled mods");
+   var restored=new Library(secondRoot,app);
+   Check(restored.LongView&&!restored.Toolbox&&!restored.Blade&&restored.Extras.Count==0,"other player keeps independent switches");
+   Check(NativeMods.Catalog.Count(i=>i.Installed)==6&&NativeMods.Catalog.Single(i=>i.Key==NativeMods.View).InstalledVersion==new Version(2,0,0),"offline inventory includes disabled mod at updated version");
+   NativeMods.TestCatalog();
+   Check(!NativeMods.Catalog.Any(i=>i.Update)&&NativeMods.Catalog.All(i=>i.Installed),"older catalog cannot downgrade or hide installed mods");
+   NativeMods.Require(reopened.lib);
+   RefreshAll();
+  }
   var tmp=Combine(app,"test");Directory.CreateDirectory(tmp);var test=new Crew(Directory.CreateDirectory(Combine(tmp,"source-game")).FullName);var cache=new LaunchImage(app);
   File.WriteAllText(test.Game,"unsupported");Block(()=>cache.Prepare(test),"unsupported game blocked");
   File.Copy(c.Game,test.Game,true);Crew.TestProcesses=new[]{Process.GetCurrentProcess()};Block(()=>cache.Prepare(test),"running game blocks changes");Crew.TestProcesses=new Process[0];test.Check();Check(test.Ready,"game copy recognized");

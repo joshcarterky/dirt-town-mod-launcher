@@ -1,4 +1,4 @@
-Dirt Town Mod Launcher 1.4.5
+Dirt Town Mod Launcher 1.4.6
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -10,6 +10,8 @@ MY MODS
 Settings > Check mod updates at startup is on by default. The Garage shows
 available updates and version changes for downloaded mods. Turn it off
 to check manually with Refresh. Local file integrity checks always run.
+Launcher and mod updates keep installed downloads and each player's
+enabled or disabled selections. Only new downloads ask whether to enable.
 Select Download on a card.
 After the download, Yes enables the mod for Play. No keeps it disabled.
 Blade Scale also needs Toolbox. Turning Toolbox off disables Blade Scale.

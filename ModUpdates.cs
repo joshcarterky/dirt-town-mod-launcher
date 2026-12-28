@@ -14,6 +14,7 @@ static partial class NativeMods {
  public const string Releases="https://github.com/"+Repo+"/releases";
  public const string PackName="DirtTown-Mods-27535554.zip";
  public const int Limit=16*1024*1024;
+ // Legacy profile and download IDs are permanent. Release versions belong in Item.Version.
  public const string Menu="Toolbox 1.0",Scale="Blade Scale 1.2",View="Long View 1.0",Bang="Big Bang 1.0";
  public static bool Extra(string key)=>Regex.IsMatch(key??"",@"\Arepo:[a-z0-9][a-z0-9-]{0,47}\z");
  public static bool IsOption(string key)=>key==Menu||key==Scale||key==View||key==Bang||Extra(key);
@@ -202,7 +203,7 @@ partial class Pit {
 #if TESTS
  bool answer;
  int prompts;
- bool DownloadPrompt(string message){prompts++;return message.StartsWith("Download ")||answer;}
+ bool DownloadPrompt(string message){prompts++;return message.StartsWith("Download ")||message.StartsWith("Update ")||answer;}
 #else
  bool DownloadPrompt(string message)=>Yes(message);
 #endif
@@ -210,9 +211,11 @@ partial class Pit {
   if(downloading||checking||loadingMods){Info("Please wait for the current check to finish.");return;}
   try{
    ClosedGame();RequireLibrary();
+   // Install changes item.Installed immediately. Capture the intent before awaiting the download.
+   bool updating=item.Installed;
    var dependency=item.Key==NativeMods.Scale?NativeMods.Catalog.First(x=>x.Key==NativeMods.Menu):null;
    bool needMenu=dependency!=null&&!dependency.Installed;
-   if(!DownloadPrompt((item.Update?"Update ":"Download ")+item.Name+(item.Update?" ("+item.VersionLabel+")":"")+(needMenu?" and its required Toolbox mod":"")+" from "+NativeMods.Repo+"?\n\nThese unsigned mods run native code. Continue only if you trust this publisher."))return;
+   if(!DownloadPrompt((item.Update?"Update ":"Download ")+item.Name+(item.Update?" ("+item.VersionLabel+")":"")+(needMenu?" and its required Toolbox mod":"")+" from "+NativeMods.Repo+"?"+(updating?"\nYour enabled and disabled mods will stay the same.":"")+"\n\nThese unsigned mods run native code. Continue only if you trust this publisher."))return;
    downloading=true;
    catalogStatus="Downloading "+item.Name+"…";ShowPage("Garage");
    byte[] data;
@@ -226,6 +229,8 @@ partial class Pit {
    if(needMenu)NativeMods.Install(app,dependency,data);
    NativeMods.Install(app,item,data);
    downloading=false;
+   // Updates replace the shared files only. Never rewrite any player's selection or profiles.
+   if(updating)return;
    bool use=DownloadPrompt(item.Name+" downloaded. Use it on the next launch?"+(item.Key==NativeMods.Scale?"\nThis also enables Toolbox.":"")+"\n\nChoose No to keep it downloaded but disabled.");
    SelectMod(item.Key,use);
   }catch(Exception ex){
@@ -293,6 +298,15 @@ static partial class NativeMods {
   Local.Clear();block(()=>Load(root),"reject corrupted offline mod");
   check(Local.Count==0,"damaged mod stays disabled");
   Install(root,bang,pack);
+ }
+ public static void TestUpgradeCatalog(){
+  TestCatalog();
+  Remote[Menu].Version=new Version(2,0,0);
+  Remote[View].Version=new Version(2,0,0);
+  Remote["repo:true-mph"].Version=new Version(1,1);
+ }
+ public static void TestColdStart(){
+  Local.Clear();Remote.Clear();
  }
  public static void TestOffline(string root,Action<bool,string> check){
   foreach(var i in Remote.Values.Where(x=>!x.Installed))Install(root,i,DownloadFixture(i));
