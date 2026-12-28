@@ -111,10 +111,10 @@ partial class Pit : Window {
  }
  void RefreshAll(){Scan();ShowPage(tab);}
  void ShowPage(string page){
-  tab=page;main.Children.Clear();nav.Children.Clear();scroll.ScrollToTop();
-  foreach(var item in new[]{("Garage","\uE80F"),("Library","\uE8F1"),("Packs","\uE7B8"),("Profiles","\uE77B"),("Backups","\uE896"),("Settings","\uE713")})
-   nav.Children.Add(Btn(item.Item1,()=>ShowPage(item.Item1),false,Width<1020?"":item.Item2,page!=item.Item1));
+  logRequest++;tab=page;main.Children.Clear();nav.Children.Clear();scroll.ScrollToTop();
+  foreach(var item in new[]{("Garage","\uE80F"),("Library","\uE8F1"),("Packs","\uE7B8"),("Profiles","\uE77B"),("Backups","\uE896"),("Logs","\uE9D9"),("Settings","\uE713")})
+   nav.Children.Add(Btn(item.Item1,()=>ShowPage(item.Item1),false,(ActualWidth>0?ActualWidth:Width)<1110?"":item.Item2,page!=item.Item1));
   foot.Text=(c==null?"Choose dirttown.exe in Settings":"Steam build   "+c.Build)+"      /      "+(lib==null?"Start the game to create a player folder":lib.mods.Count+" content mods indexed")+"      /      F5 to rescan";
-  switch(page){case "Garage":Garage();break;case "Library":LibraryPage();break;case "Packs":Packs();break;case "Backups":Backups();break;case "Profiles":Profiles();break;default:Settings();break;}
+  switch(page){case "Garage":Garage();break;case "Library":LibraryPage();break;case "Packs":Packs();break;case "Backups":Backups();break;case "Profiles":Profiles();break;case "Logs":LogsPage();break;default:Settings();break;}
  }
 }

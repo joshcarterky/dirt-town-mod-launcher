@@ -95,7 +95,8 @@ partial class Pit {
       if(gameProcess==null)throw new IOException("Could not start the private game copy.");
      }
     }else Open("steam://rungameid/5275590");
-   }catch{
+   }catch(Exception error){
+    Crew.Log("Launch failed: "+error.Message);
     if(!ProcessOpen("dirttown")){
      library.Restore();if(useCache)runtime.Release();running=null;staged=null;
     }

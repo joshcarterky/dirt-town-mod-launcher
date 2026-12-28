@@ -55,7 +55,7 @@ partial class Pit {
   int installedCount=NativeMods.Catalog.Count(item=>item.Installed);
   string inventory=installedCount==0?"":installedCount+" installed  /  ";
   var heading=Row(Buttons(T("My mods",22,fg,true),T("     "+inventory+catalogStatus,13,dim)),Buttons(
-   Btn("Refresh",()=>CheckMods(false)),Btn("Check session",Session),Btn("Logs",()=>{Directory.CreateDirectory(Crew.Logs);Folder(Crew.Logs);})));
+   Btn("Refresh",()=>CheckMods(false)),Btn("Check session",Session),Btn("Logs",()=>ShowPage("Logs"))));
   heading.Margin=new Thickness(0,14,0,0);main.Children.Add(heading);
   var cards=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Margin=new Thickness(-6,0,-6,0)};
   var keys=lib?.Snapshot(lib.Big)??new string[0];

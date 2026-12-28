@@ -40,6 +40,12 @@ Close the game before changing mods. Back up saves first. 8-player mod is experi
 
 See [the player guide](README.txt) and [design research](RESEARCH.md).
 
+## Logs
+
+Open **Logs** to review recent Dirt Town sessions, the mod loader, launcher and 8-player logs. **Refresh** checks for new entries. The tab shows up to 25 matching Windows application errors in the last 30 days. It links game sessions to crash reports by process ID and time. The reported module identifies where the fault surfaced. More testing may be needed to find the trigger.
+
+The viewer reads the last 64 KiB of each selected file. **Copy summary** copies the explanation without attaching logs. Review any data you share for private details.
+
 ## Auto-update
 
 Choose **Settings → Auto-update**. Manual checks only on request. Ask first checks at startup and prompts before downloading. Automatic installs verified stable updates and restarts the installed launcher. Stay on the Garage screen during the check. Automatic installation skips active games and mod operations. Portable copies always prompt.
@@ -63,7 +69,7 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
 2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
 3. Set the GAME environment variable to the supported dirttown.exe path, then run `Start-Process ./Tests.exe -ArgumentList '--test','--isolated' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
-4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.7. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.8. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 

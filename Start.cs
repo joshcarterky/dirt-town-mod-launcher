@@ -25,7 +25,7 @@ partial class Pit {
     NativeMods.TestCatalog();
     var window=new Pit();window.catalogStatus=NativeMods.Summary();window.timer.Stop();window.Width=1130;window.Height=842;
     var dock=(UIElement)window.Content;window.Content=null;window.Content=new Border{Child=dock,Background=B(bg)};
-    foreach(var screen in new[]{"Garage","Library","Packs","Settings","Profiles","Backups"}){
+    foreach(var screen in new[]{"Garage","Library","Packs","Settings","Profiles","Backups","Logs"}){
      window.ShowPage(screen);var panel=(FrameworkElement)window.Content;
      panel.Measure(new Size(1114,803));panel.Arrange(new Rect(0,0,1114,803));panel.UpdateLayout();
      var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(1114,803,96,96,PixelFormats.Pbgra32);
@@ -53,6 +53,7 @@ partial class Pit {
   File.WriteAllText("test.log","Live scan "+c?.Build+" | "+lib?.mods.Count+" mods | "+lib?.mods.Count(x=>x.issue!="")+" issues | "+lib?.mods.Count(x=>x.picture!=null)+" pictures\n");
   void Check(bool ok,string label){if(!ok)throw new Exception(label);File.AppendAllText("test.log","PASS "+label+"\n");}
   void Block(Action a,string label){try{a();}catch(IOException){Check(true,label);return;}throw new Exception(label);}
+  CheckLogs(Check);
   ShowPage("Garage");
   var tiles=main.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single();
   Check(tiles.Children.Count==6,"Garage shows six compatible downloads");
