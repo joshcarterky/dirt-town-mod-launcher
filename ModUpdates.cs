@@ -16,7 +16,7 @@ static partial class NativeMods {
  public const int Limit=16*1024*1024;
  // Legacy profile and download IDs are permanent. Release versions belong in Item.Version.
  public const string Menu="Toolbox 1.0",Scale="Blade Scale 1.2",View="Long View 1.0",Bang="Big Bang 1.0";
- public static bool Extra(string key)=>Regex.IsMatch(key??"",@"\Arepo:[a-z0-9][a-z0-9-]{0,47}\z");
+ public static bool Extra(string key)=>Imported(key)||Regex.IsMatch(key??"",@"\Arepo:[a-z0-9][a-z0-9-]{0,47}\z");
  public static bool IsOption(string key)=>key==Menu||key==Scale||key==View||key==Bang||Extra(key);
  public class Item {
   public string Key,Name,Folder,Detail;
@@ -32,9 +32,10 @@ static partial class NativeMods {
   }
  }
  public static string Summary(){
-  int total=Local.Count;
+  int total=Local.Keys.Count(k=>!Imported(k));
+  if(total==0&&Local.Count>0&&Remote.Count==0)return "Local plugins only";
   if(total==0)return Remote.Count==0?"No compatible releases":Remote.Count+" available to download";
-  int unknown=Local.Keys.Count(k=>!Remote.ContainsKey(k));
+  int unknown=Local.Keys.Count(k=>!Imported(k)&&!Remote.ContainsKey(k));
   int available=Remote.Values.Count(x=>x.Update);
   string result=available>0?available+(available==1?" update available":" updates available"):
    unknown>0?"No updates found":total+" up to date";
@@ -122,6 +123,11 @@ static partial class NativeMods {
  public static void Install(string app,Item i,byte[] data){
   Verify(i,data);
   ReadFiles(i,data);
+  if(Local.Values.Any(other=>Imported(other.Key)&&string.Equals(other.Folder,i.Folder,StringComparison.OrdinalIgnoreCase)))
+   throw new IOException("Remove the matching local plugin from Garage before downloading this release.");
+  SaveFiles(app,i);
+ }
+ static void SaveFiles(string app,Item i){
   // Cache only this mod. Never extract an installer, script or loader from a download.
   var folder=Store(app);Library.Guard(folder);Directory.CreateDirectory(folder);
   var path=Combine(folder,Filename(i));
@@ -138,7 +144,7 @@ static partial class NativeMods {
      w.Write(i.Key);w.Write(i.Version.ToString());w.Write(i.Name);w.Write(Crew.Hash(new MemoryStream(bytes)));w.Write(bytes);
     }
    }
-   if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);
+   if(!Imported(i.Key)&&File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);
    Activate(i);
   }finally{if(File.Exists(temp))File.Delete(temp);}
  }
@@ -155,7 +161,12 @@ static partial class NativeMods {
      item.Version=version;
      var digest=reader.ReadString();var bytes=reader.ReadBytes((int)(reader.BaseStream.Length-reader.BaseStream.Position));
      if(Crew.Hash(new MemoryStream(bytes))!=digest)throw new IOException();
-     ReadFiles(item,bytes);Activate(item);
+     if(Imported(key)){
+      using(var zip=new ZipArchive(new MemoryStream(bytes),ZipArchiveMode.Read))item=ParsePlugin(zip);
+      if(item.Key!=key)throw new IOException("Local plugin fingerprint changed.");
+     }else ReadFiles(item,bytes);
+     if(!Local.ContainsKey(key))CheckLocal(item);
+     Activate(item);
     }
    }catch(Exception){failed++;}
   }

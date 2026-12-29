@@ -108,7 +108,7 @@ partial class Library {
  public HashSet<string> Extras=new HashSet<string>();
  public string Mode(string fallback){
   var names=new List<string>();
-  names.AddRange(Extras.Select(x=>x.Substring(5)));
+  names.AddRange(Extras.Select(NativeMods.ExtraName));
   if(Big)names.Add("8-player mod");
   if(LongView)names.Add("Long View");
   if(Bang)names.Add("Big Bang");

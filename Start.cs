@@ -358,12 +358,58 @@ partial class Pit {
   }
   var dllReport=Diagnose(Sample("mods/WorldLedger/WorldLedger.dll"));
   Check(dllReport.Blocked&&dllReport.Text.Contains("WorldLedger.dll")&&dllReport.Text.Contains("No mod.toml"),"DLL named and missing native manifest explained");
-  var nativeZip=Sample("version.dll","install.cmd","mods/WorldLedger/WorldLedger.dll");
-  using(var z=System.IO.Compression.ZipFile.Open(nativeZip,System.IO.Compression.ZipArchiveMode.Update))
-   using(var w=new StreamWriter(z.CreateEntry("mods/WorldLedger/mod.toml").Open()))w.Write("loader = \"4.1.7\"\nneeds = [\"WorldLedger.dll\"]");
+  // Inert header fixture exercises file handling only. No DLL is loaded by the tests.
+  var inert=new byte[512];inert[0]=77;inert[1]=90;inert[60]=128;
+  inert[128]=80;inert[129]=69;inert[132]=100;inert[133]=134;inert[151]=32;inert[152]=11;inert[153]=2;
+  string PluginFixture(string text,string dir="WorldLedger",byte[] dll=null,params string[] extras){
+   var filename=Combine(app,Guid.NewGuid().ToString("N")+".zip");
+   using(var z=System.IO.Compression.ZipFile.Open(filename,System.IO.Compression.ZipArchiveMode.Create)){
+    foreach(var entry in extras)z.CreateEntry(entry);
+    using(var w=new StreamWriter(z.CreateEntry("mods/"+dir+"/mod.toml").Open()))w.Write(text);
+    using(var output=z.CreateEntry("mods/"+dir+"/WorldLedger.dll").Open())output.Write(dll??inert,0,(dll??inert).Length);
+   }
+   return filename;
+  }
+  var nativeZip=PluginFixture(NativeManifest,"WorldLedger",inert,"version.dll","Install.cmd");
   var namedZip=Combine(app,"WorldLedger-example.zip");File.Move(nativeZip,namedZip);
   var nativeReport=Diagnose(namedZip);
-  Check(nativeReport.NativePath=="mods/WorldLedger/WorldLedger.dll"&&nativeReport.Blocked&&nativeReport.Warnings.Count==0&&nativeReport.Text.Contains("4.1.7"),"native package reports plugin and declared loader without executing it");
+  Check(nativeReport.NativePath=="mods/WorldLedger/WorldLedger.dll"&&!nativeReport.Blocked&&nativeReport.Plugin?.Files.Count==2,"native package isolates plugin and manifest without execution");
+  Check(Diagnose(PluginFixture(NativeManifest.Replace("4.1.7","2.0"))).Blocked,"reject incompatible loader");
+  Check(Diagnose(PluginFixture(NativeManifest.Replace("8bc760ee0dcf","other"))).Blocked,"reject incompatible game");
+  Check(Diagnose(PluginFixture(NativeManifest.Replace("WorldLedger.dll","Other.dll"))).Blocked,"require matching DLL declaration");
+  Check(Diagnose(PluginFixture(NativeManifest,"WorldLedger",new byte[40])).Blocked,"reject invalid DLL");
+  Check(Diagnose(PluginFixture(NativeManifest,"WorldLedger",inert,"mods/Other/other.dll")).Blocked,"reject mixed DLLs");
+  Check(Diagnose(PluginFixture(NativeManifest,"WorldLedger",inert,"../unsafe")).Blocked,"reject unsafe native paths");
+  Check(Diagnose(PluginFixture(NativeManifest,"Toolbox")).Blocked,"protect official mod folders");
+  var extracted=Directory.CreateDirectory(Combine(tmp,"WorldLedger")).FullName;
+  File.WriteAllBytes(Combine(extracted,"WorldLedger.dll"),inert);File.WriteAllText(Combine(extracted,"mod.toml"),NativeManifest);
+  var localPlugin=nativeReport.Plugin;
+  Check(Diagnose(extracted).Plugin?.Key==localPlugin.Key&&!localPlugin.Installed,"dry run ZIP and folder match without installation");
+  NativeMods.SaveLocal(app,localPlugin);
+  Check(localPlugin.Installed&&!other.Extras.Contains(localPlugin.Key)&&Diagnose(namedZip).Blocked,"local plugin starts disabled and duplicates refused");
+  other.Apply(new[]{"Standard",localPlugin.Key},test);
+  NativeMods.TestColdStart();NativeMods.Load(app);
+  var currentPlugin=NativeMods.Catalog.Single(x=>NativeMods.Imported(x.Key));
+  var persisted=new Library(player,app);
+  Check(currentPlugin.Key==localPlugin.Key&&persisted.NeedsLoader&&persisted.Extras.Contains(currentPlugin.Key),"local native selection survives restart");
+  var isolated=Combine(tmp,"native-test");
+  NativeMods.Stage(isolated,persisted);
+  var stagedPlugin=Combine(isolated,@"mods\WorldLedger\WorldLedger.dll");
+  Check(File.Exists(stagedPlugin)&&File.Exists(Combine(isolated,@"mods\WorldLedger\mod.toml"))&&Directory.GetFiles(isolated,"*",SearchOption.AllDirectories).Length==3&&Crew.Digest(Combine(isolated,"version.dll"))=="90115D0D75CC6F46056D542453B0D03FA08B2D05C9FC9C0CB5353668B6A1C473","only selected plugin and trusted loader staged");
+  NativeMods.Release(isolated);
+  Check(!File.Exists(stagedPlugin)&&File.Exists(Combine(extracted,"WorldLedger.dll")),"native cleanup preserves original");
+  other.Apply(new[]{"Standard"},test);
+  NativeMods.DeleteLocal(app,currentPlugin,path=>File.Move(path,Combine(bin,GetFileName(path))));
+  Check(!currentPlugin.Installed&&File.Exists(namedZip),"local plugin removal preserves ZIP");
+  Block(()=>NativeMods.Require(persisted),"old profile cannot silently replace deleted DLL");
+  var changed=Diagnose(PluginFixture(NativeManifest.Replace("1.0","1.1")));
+  Check(changed.Plugin.Key!=localPlugin.Key,"different package cannot inherit selection");
+  NativeMods.TestCatalog();
+  var guideView=new Border{Background=B(bg),Child=GuidePanel(()=>{})};
+  guideView.Measure(new Size(720,720));guideView.Arrange(new Rect(0,0,720,720));guideView.UpdateLayout();
+  var guideImage=new System.Windows.Media.Imaging.RenderTargetBitmap(720,720,96,96,PixelFormats.Pbgra32);
+  guideImage.Render(guideView);var guideEncoder=new System.Windows.Media.Imaging.PngBitmapEncoder();guideEncoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(guideImage));
+  using(var output=File.Create("ModGuide.png"))guideEncoder.Save(output);
   var example=new Border{Background=B(bg),Child=ImportPanel(nativeReport,false,ok=>{})};
   example.Measure(new Size(710,610));example.Arrange(new Rect(0,0,710,610));example.UpdateLayout();
   var picture=new System.Windows.Media.Imaging.RenderTargetBitmap(710,610,96,96,PixelFormats.Pbgra32);

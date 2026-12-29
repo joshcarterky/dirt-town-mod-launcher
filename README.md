@@ -66,15 +66,44 @@ Dirt Town Mod Launcher returns its temporary content folders to storage after Di
 
 In **Library**, find an imported copy in **Selected** or **Parked**, choose **Delete** and review the folder before confirming. Close Dirt Town first. Windows will try to move the imported folder to the Recycle Bin. The launcher clears that mod from the current selection. Your original ZIP, source folder and saved profiles stay in place. Reimport the same version to reuse a profile that references it.
 
+## Native DLL imports
+
+See **Library → Mod format guide** for copyable examples. Close the game and choose **Check mod**, then **Import mod**. Choose a ZIP, the extracted mod.toml or the plugin DLL alongside its manifest. A Windows DLL runs with your permissions. A private game copy protects the Steam installation during staging, but cannot sandbox third-party code. Only approve a publisher you trust.
+
+Example layout for a standalone plugin
+
+~~~text
+WorldLedger.zip
+└── mods/
+    └── WorldLedger/
+        ├── mod.toml
+        └── WorldLedger.dll
+~~~
+
+Example manifest for a compatible plugin
+
+~~~toml
+name = "WorldLedger"
+version = "1.0"
+loader = "4.1.7"
+game = ["8bc760ee0dcf"]
+enabled = true
+needs = ["WorldLedger.dll"]
+~~~
+
+Keep the author's actual version, event list and settings. The example illustrates packaging only. The plugin must support Windows x64, Dirt Town Mod Loader 4.1.7 and Steam build 27535554. One self-contained DLL up to 8 MiB and one UTF-8 manifest up to 64 KiB are supported. Use a quoted numeric version and list the exact DLL filename in needs. Other assets, installers and replacement loaders are ignored. Native imports cannot be shared through content packs.
+
+Choose whether to enable the imported mod in Garage. Play stages the selected files in the private game copy. **Logs → Mod loader** shows runtime results. Local imports are independent of GitHub downloads. To replace one, disable and delete it in Garage, then import the new build. Saved profiles identify the exact imported package.
+
 ## Import checks
 
 Choose **Library → Check mod** to inspect a ZIP or an extracted mod.toml without installing it. The same checks run during import. **Copy report** includes findings and suggested fixes. Review the text before sharing.
 
-Fix blocking errors first. Warnings about dependencies can be handled before play. The checker reads package paths, manifest IDs, item file entries and declared requirements. It does not execute the mod, fully validate TOML or test in-game behavior. Local DLL plugins are unsupported by the content importer.
+Fix blocking errors first. Warnings about dependencies can be handled before play. The checker reads package paths, manifest IDs, item file entries and declared requirements. It does not execute the mod, fully validate TOML or test in-game behavior. Compatible native plugins follow a separate review and confirmation step.
 
 ## Import and share mods
 
-Drop a trusted Dirt Town content ZIP, mod folder or mod.toml onto Dirt Town Mod Launcher. Review the contents, confirm the import and choose **Library → Parked → Enable**. Extract 7z and RAR archives first. Native loaders require separate installation.
+Drop a trusted Dirt Town content ZIP, mod folder or mod.toml onto Dirt Town Mod Launcher. Review the contents, confirm the import and choose **Library → Parked → Enable**. Extract 7z and RAR archives first. Native plugins use the launcher’s built-in loader.
 
 Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in your own pack. Review your files and redistribution rights before sharing. **Upload** opens a community post draft or publishes a release to your own public pitstop-packs repository through GitHub CLI after confirmation.
 
@@ -85,7 +114,7 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
 2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
 3. Set the GAME environment variable to the supported dirttown.exe path, then run `Start-Process ./Tests.exe -ArgumentList '--test','--isolated' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
-4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.11. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.12. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 

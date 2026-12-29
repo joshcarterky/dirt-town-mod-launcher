@@ -70,11 +70,14 @@ sealed class Pack : IDisposable {
   if(stage.StartsWith(GetFullPath(folder).TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase))throw new IOException("Select only the mod folder.");
   string dest=Combine(stage,Items.Count.ToString());
   if(report!=null){
-   var dll=Library.Files(folder).Take(MaxFiles+1).Where(ImportCheck.IsDll)
-    .OrderBy(f=>Same.Equals(GetFileName(f),"version.dll")).FirstOrDefault();
+   var dlls=Library.Files(folder).Take(MaxFiles+1).Where(ImportCheck.IsDll).Where(f=>!Same.Equals(GetFileName(f),"version.dll"))
+    .Take(2).ToList();
+   if(dlls.Count>1)throw new IOException("Use a separate folder for each plugin.");
+   var dll=dlls.FirstOrDefault();
    if(dll!=null){
-    var meta=Combine(GetDirectoryName(dll),"mod.toml");
-    report.Native(dll.Substring(folder.Length+1),File.Exists(meta)&&!Library.Linked(meta)?()=>File.OpenRead(meta):(Func<Stream>)null);
+    if(GetDirectoryName(dll)!=folder)throw new IOException("Choose the individual plugin folder containing both mod.toml and the DLL.");
+    report.NativePath=GetFileName(dll);
+    report.Plugin=NativeMods.FolderPlugin(folder,dll);
     return;
    }
   }
@@ -114,6 +117,7 @@ sealed class Pack : IDisposable {
   }
  }
  public void Install(Library library){
+  if(report?.Plugin!=null)throw new IOException("Install native plugins through Import mod.");
   if(report?.Blocked==true)throw new IOException("Fix the reported import errors first.");
   Library.Guard(library.Parked);library.Scan();
   foreach(var item in Items){

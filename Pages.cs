@@ -30,6 +30,9 @@ partial class Pit {
  }
  void LibraryPage(){
   Head("Mod library","Enable mods for the next launch. Existing game and Workshop content stays in place.",Btn("Nexus Mods ↗",()=>Open("https://www.nexusmods.com/dirttown")),Btn("Steam Workshop",Steam),Btn("Check mod",()=>ChooseImport(true)),Btn("Import mod",Import,true,"\uE710"));
+  var guide=Btn("Mod format guide",ModGuide,false,"\uE8A5");
+  guide.Margin=new Thickness(0,10,0,0);guide.HorizontalAlignment=HorizontalAlignment.Left;
+  main.Children.Add(guide);
   if(lib==null)return;
   var search=Input(query);var bar=Row(search,Btn("Clear",()=>search.Clear()));bar.Margin=new Thickness(0,14,0,10);
   main.Children.Add(T("Search by title, ID or author",13,dim,false,15));main.Children.Add(bar);

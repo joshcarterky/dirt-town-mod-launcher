@@ -1,4 +1,4 @@
-Dirt Town Mod Launcher 1.4.11
+Dirt Town Mod Launcher 1.4.12
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -56,7 +56,22 @@ CHECK A MOD
 Choose Library > Check mod to inspect a ZIP or mod.toml without installing.
 Import also checks automatically. Fix blocking errors, review dependency
 warnings and use Copy report to share details with the author. The checker
-does not run code or test gameplay. Local native DLL imports are unsupported.
+does not run code or test gameplay. See the native plugin guide below.
+
+NATIVE PLUGINS
+Library > Mod format guide has copyable examples. Close Dirt Town, then
+choose Check mod and Import mod. A plugin ZIP can look like this
+
+  mods/WorldLedger/mod.toml
+  mods/WorldLedger/WorldLedger.dll
+
+Use one Windows x64 DLL up to 8 MiB with its UTF-8 mod.toml up to 64 KiB.
+The plugin must support loader 4.1.7 and Steam build 27535554. List the
+exact DLL in needs. Only the DLL and manifest are imported. Other files
+and replacement loaders are ignored. Only trust known authors. A DLL runs
+with your Windows permissions. The private copy is not a security sandbox.
+Enable or disable it in Garage. To replace it, disable, delete and reimport.
+Local native plugins are separate from GitHub downloads and content packs.
 
 DELETE IMPORTED MODS
 Close Dirt Town. In Library, choose Delete on a Selected or Parked import.
@@ -137,8 +152,7 @@ CONTENT
 Download a trusted content mod manually from Nexus Mods or another source.
 Close Dirt Town. Drop a ZIP, folder or mod.toml onto the launcher, or select
 Library > Import mod. Extract RAR and 7z first. Select the mod.toml file in
-the extracted folder. Native DLL plugins and third-party installers require
-their own setup. ZIPs can contain multiple separate mod folders. Review the
+the extracted folder. For DLL mods, see Native Plugins above. ZIPs can contain multiple separate mod folders. Review the
 preview and confirm. A duplicate mod ID blocks the whole import.
 It copies the entire folder, including subfolders, to Pitstop-disabled under the
 selected player. Do not select a whole project with unrelated files. Scripts can

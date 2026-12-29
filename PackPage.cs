@@ -23,15 +23,16 @@ partial class Pit {
  }
  void Import()=>ChooseImport(false);
  void ChooseImport(bool checkOnly){
-  var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Dirt Town mods and packs|*.zip;mod.toml|All files|*.*",Title=checkOnly?"Check a mod without installing":"Select a downloaded ZIP or an extracted mod.toml"};
+  var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Dirt Town mods and packs|*.zip;mod.toml;*.dll|All files|*.*",Title=checkOnly?"Check a mod without installing":"Select a downloaded ZIP or an extracted mod.toml"};
   if(dlg.ShowDialog(this)==true)ImportFile(dlg.FileName,checkOnly);
  }
  void ImportFile(string path,bool checkOnly=false){
   bool folder=Directory.Exists(path);
-  if(!folder&&GetFileName(path).Equals("mod.toml",StringComparison.OrdinalIgnoreCase)){
+  if(!folder&&ImportCheck.IsDll(path)&&GetFileName(path).Equals("version.dll",StringComparison.OrdinalIgnoreCase))throw new IOException("The launcher supplies version.dll. Select the plugin ZIP or the mod.toml beside the plugin DLL.");
+  if(!folder&&(GetFileName(path).Equals("mod.toml",StringComparison.OrdinalIgnoreCase)||ImportCheck.IsDll(path)&&File.Exists(Combine(GetDirectoryName(path),"mod.toml")))){
    path=GetDirectoryName(path);folder=true;
   }
-  if(folder&&File.Exists(Combine(path,"mod.toml"))&&!Yes("Check a temporary copy of this entire mod folder?\n\n"+path))return;
+  if(folder&&File.Exists(Combine(path,"mod.toml"))&&!Yes("Check this mod folder? Content files may be copied to temporary storage.\n\n"+path))return;
   var library=lib;
   var report=new ImportCheck(GetFileName(path));
   Work("Checking mod files",async ()=>{
@@ -40,7 +41,18 @@ partial class Pit {
     await Task.Run(()=>report.Check(pack,path,inventory));
     if(!checkOnly&&library==null)report.Error("Player folder","Start Dirt Town once to create a player folder and reopen the launcher.");
     if(!checkOnly&&(Tracking||downloading||c==null||c.Busy))report.Error("Launcher","Choose the game in Settings, close Dirt Town and finish any downloads before importing.");
+    if(!checkOnly&&report.Plugin!=null&&c?.Ready!=true)report.Error("Game build","Native plugins require Steam build 27535554.");
     if(!ShowImportCheck(report,checkOnly))return;
+    if(report.Plugin!=null){
+     var plugin=report.Plugin;
+     if(MessageBox.Show(this,"Trust and import "+plugin.Name+"?\n\nThis DLL can run code as your Windows user when enabled. File checks do not establish that it is safe. Only continue if you trust the source.","Native plugin",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+     ClosedGame();
+     if(library.Pending||!c.Ready)throw new IOException("Finish the previous session and verify the game build first.");
+     NativeMods.SaveLocal(app,plugin);
+     ShowPage("Garage");
+     if(!library.Extras.Contains(plugin.Key)&&Yes("Imported "+plugin.Name+". Enable it for your next launch?\n\nChoose No to leave it disabled in Garage."))SelectMod(plugin.Key,true);
+     return;
+    }
     try{ClosedGame();pack.Install(library);}
     catch(Exception ex){report.Error("Installation",ex.Message);ShowImportCheck(report,true);return;}
    }

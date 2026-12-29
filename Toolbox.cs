@@ -20,6 +20,7 @@ static partial class NativeMods {
  });
  public static void Require(Library lib){
   var missing=lib.Snapshot(lib.Big).Where(k=>(IsOption(k)||Library.IsEightPlayer(k))&&!Local.ContainsKey(k)).ToList();
+  if(missing.Any(Imported))throw new IOException("A local plugin in your selection is missing. Reimport the same package, or clear the selection in Profiles and choose your mods again.");
   if(missing.Count>0)throw new IOException("Download these mods in Garage before playing, or clear the selection in Profiles.\n"+string.Join("\n",missing));
  }
  static IEnumerable<KeyValuePair<string,byte[]>> Files(Library lib=null){

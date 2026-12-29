@@ -21,38 +21,17 @@ sealed class ImportCheck {
  }
  public void Error(string file,string text)=>Add(Errors,file+"\n"+text);
  void Warn(string file,string text)=>Add(Warnings,file+"\n"+text);
- public const string NativeHelp="Check Garage for a compatible release. If the mod is absent, ask its author about support for Dirt Town Mod Loader 4.1.7 and Steam build 27535554.";
+ public const string NativeHelp="Use a Windows x64 plugin built for Dirt Town Mod Loader 4.1.7 and Steam build 27535554. Include mod.toml and one matching DLL. The launcher supplies the loader.";
  public const string LayoutHelp="MyTruck.zip  →  MyTruck/  →  mod.toml and the files it references. Keep each mod in its own folder. ZIP packs may contain several sibling folders.";
  public string Text=>"Dirt Town import check  /  "+Name+"\n"+Summary+
   string.Concat(Errors.Select(x=>"\n\nBLOCKED    "+x))+string.Concat(Warnings.Select(x=>"\n\nWARNING    "+x))+"\n\n"+(NativePath!=null?NativeHelp:LayoutHelp);
  public static bool IsDll(string path)=>path.EndsWith(".dll",StringComparison.OrdinalIgnoreCase);
- public void Native(string path,Func<Stream> manifest){
-  NativePath=path;
-  Error(path,"Native DLL detected. Import mod only accepts content mods. Renaming or moving a DLL cannot convert it.");
-  string meta=path.Substring(0,Math.Max(path.LastIndexOf('/'),path.LastIndexOf('\\'))+1)+"mod.toml";
-  if(manifest==null){
-   Error(meta,"No mod.toml beside this DLL. Ask the author for the complete plugin package and its loader requirements.");
-   return;
-  }
-  using(var stream=manifest())using(var reader=new StreamReader(stream)){
-   var buf=new char[65536];int n=reader.ReadBlock(buf,0,buf.Length);
-   var header=new string(buf,0,n);
-   var loader=Regex.Match(header,@"(?m)^\s*loader\s*=\s*[""']([^""'\r\n]+)[""']");
-   Summary="Found "+meta+(loader.Success?"   /   Declared loader "+loader.Groups[1].Value:"   /   No loader version detected");
-   if(!loader.Success||loader.Groups[1].Value!="4.1.7")
-    Warn(meta,"This launcher uses Dirt Town Mod Loader 4.1.7. Ask the author to confirm compatibility.");
-   var needs=Regex.Match(header,@"(?m)^\s*needs\s*=\s*\[([^\]]*)\]");
-   if(!needs.Success||needs.Groups[1].Value.IndexOf("\""+GetFileName(path)+"\"",StringComparison.OrdinalIgnoreCase)<0)
-    Warn(meta,"The needs list does not appear to name "+GetFileName(path)+". Check the plugin manifest with the author.");
-  }
- }
+ public NativeMods.Item Plugin;
  public bool NativeZip(ZipArchive archive){
   var dll=archive.Entries.Where(e=>IsDll(e.FullName)).OrderBy(e=>GetFileName(e.FullName).Equals("version.dll",StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
   if(dll==null)return false;
-  string path=dll.FullName.Replace('\\','/');
-  string meta=path.Substring(0,path.LastIndexOf('/')+1)+"mod.toml";
-  var file=archive.Entries.FirstOrDefault(e=>string.Equals(e.FullName.Replace('\\','/'),meta,StringComparison.OrdinalIgnoreCase));
-  Native(path,file==null?null:(Func<Stream>)file.Open);
+  NativePath=dll.FullName;
+  Plugin=NativeMods.ParsePlugin(archive);
   return true;
  }
  public void Inspect(Mod mod,string manifest){
@@ -71,7 +50,7 @@ sealed class ImportCheck {
     Finish();start=line;section=s.Split('#')[0].Trim();hasFile=hasId=false;continue;
    }
    if(Regex.IsMatch(s,@"^id\s*="))hasId=true;
-   if(section==""&&Regex.IsMatch(s,@"^loader\s*="))Error(manifest+" • line "+line,"This manifest declares a native loader. Ask for the complete plugin and loader instructions.");
+   if(section==""&&Regex.IsMatch(s,@"^loader\s*="))Error(manifest+" • line "+line,"This manifest declares a loader but no matching native DLL was found. Ask for a complete plugin package.");
    if(section!="[[item]]")continue;
    var file=Regex.Match(s,@"^file\s*=\s*[""']([^""']+)[""']");
    if(!file.Success)continue;
@@ -112,7 +91,12 @@ sealed class ImportCheck {
    else if(!GetExtension(path).Equals(".zip",StringComparison.OrdinalIgnoreCase)){
     Error(Name,Name.Equals("mod.toml.txt",StringComparison.OrdinalIgnoreCase)?"Rename mod.toml.txt to mod.toml.":"Select a ZIP or mod.toml. Extract RAR and 7z archives first.");return;
    }else pack.ReadZip(path);
-   if(NativePath!=null)return;
+   if(Plugin!=null){
+    Summary=Plugin.Name+"  /  v"+Plugin.Version+"  /  Windows x64\n"+NativePath+"\nPlugin fingerprint  "+Plugin.Key.Substring(5);
+    if(!compareLibrary)Error(Name,"Use Library → Import mod for native plugins. Shared content packs cannot include DLLs.");
+    else NativeMods.CheckLocal(Plugin);
+    return;
+   }
    Summary=pack.Summary.Trim();
    if(compareLibrary)Compare(pack.Items,inventory);
    if(pack.Items.Count==0&&!Blocked)Error(Name,"No importable content mods found.");
@@ -134,13 +118,13 @@ partial class Pit {
   var layout=new DockPanel{Margin=new Thickness(24)};
   var top=Stack();
   top.Children.Add(T("IMPORT CHECK     /     "+report.Name,13,dim,true));
-  var status=report.NativePath!=null?"Native plugin detected":report.Blocked?"Fix before importing":report.Warnings.Count>0?"Review before playing":"Package checks passed";
+  var status=report.NativePath!=null?report.Blocked?"Plugin needs attention":"Review native plugin":report.Blocked?"Fix before importing":report.Warnings.Count>0?"Review before playing":"Package checks passed";
   top.Children.Add(T(status,26,report.Blocked||report.Warnings.Count>0?gold:mint,true,5));
   DockPanel.SetDock(top,Dock.Top);layout.Children.Add(top);
   var bottom=Stack();var copied=T("",13,mint,true);
   var copy=Btn("Copy report",()=>{Copy(report.Text);copied.Text="Copied";});
   var actions=Buttons(copied,copy,Btn("Close",()=>finish(false)));
-  if(!checkOnly&&!report.Blocked)actions.Children.Add(Btn("Import into Parked",()=>finish(true),true));
+  if(!checkOnly&&!report.Blocked)actions.Children.Add(Btn(report.Plugin!=null?"Import plugin":"Import into Parked",()=>finish(true),true));
   actions.HorizontalAlignment=HorizontalAlignment.Right;actions.Margin=new Thickness(0,14,0,0);
   bottom.Children.Add(actions);DockPanel.SetDock(bottom,Dock.Bottom);layout.Children.Add(bottom);
   var body=Stack();
@@ -160,7 +144,7 @@ partial class Pit {
   help.Children.Add(T(report.NativePath!=null?"How to install a native mod":"Content mod layout",16,fg,true));
   if(report.NativePath!=null){
    help.Children.Add(Paragraph(ImportCheck.NativeHelp));
-   help.Children.Add(Paragraph("A standalone Garage package uses mods/<ModName>/mod.toml and mods/<ModName>/<ModName>.dll. Local DLL imports are blocked even with this layout."));
+   help.Children.Add(Paragraph("Only the manifest and plugin DLL are imported. Other files, installers and replacement loaders are ignored. A native plugin can access your files and run code with your Windows permissions. Only import plugins from authors you trust."));
   }else{
    help.Children.Add(Paragraph(ImportCheck.LayoutHelp));
    help.Children.Add(Paragraph("Use a unique top-level id before any [[item]] sections. Only import trusted content. These checks cannot guarantee in-game compatibility."));

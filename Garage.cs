@@ -50,6 +50,16 @@ partial class Pit {
  }
 }
 partial class Pit {
+ void DeletePlugin(NativeMods.Item item){
+  ClosedGame();RequireLibrary();
+  if(lib.Extras.Contains(item.Key))throw new IOException("Disable this plugin first.");
+  if(MessageBox.Show(this,"Remove "+item.Name+" from Garage for all players? The original files and profiles will remain. Profiles using this plugin will require a reimport.","Delete imported plugin",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+  ClosedGame();
+  try{NativeMods.DeleteLocal(app,item,path=>Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path,
+    Microsoft.VisualBasic.FileIO.UIOption.AllDialogs,Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin,Microsoft.VisualBasic.FileIO.UICancelOption.ThrowException));}
+  catch(OperationCanceledException){}
+  RefreshAll();
+ }
  void GarageCatalog(){
   live=null;
   int installedCount=NativeMods.Catalog.Count(item=>item.Installed);
@@ -78,7 +88,9 @@ partial class Pit {
     System.Windows.Automation.AutomationProperties.SetName(button,text+" "+item.Name);
     actions.Children.Add(button);
    }
-   ActionButton("Feedback",()=>Feedback(item),false);
+   if(NativeMods.Imported(item.Key)){
+    ActionButton("Delete",()=>DeletePlugin(item),false);
+   }else ActionButton("Feedback",()=>Feedback(item),false);
    if(installed)ActionButton(selected?"Disable":"Enable",()=>SelectMod(item.Key,!selected),false);
    if(!installed||item.Update)ActionButton(installed?"Update":"Download",()=>DownloadMod(item),true);
    var tile=Box(Row(label,actions),card,16,0);
