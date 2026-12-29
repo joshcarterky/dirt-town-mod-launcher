@@ -348,6 +348,52 @@ partial class Pit {
     foreach(var entry in entries)using(var output=new StreamWriter(z.CreateEntry(entry).Open()))output.Write("id=\"sample\"");
    return filename;
   }
+  ImportCheck Diagnose(string path){
+   var report=new ImportCheck(GetFileName(path));
+   using(var pack=new Pack(app,report)){
+    report.Check(pack,path,other.mods.ToArray());
+    if(report.Blocked)Block(()=>pack.Install(other),"blocked report prevents install");
+   }
+   return report;
+  }
+  var dllReport=Diagnose(Sample("mods/WorldLedger/WorldLedger.dll"));
+  Check(dllReport.Blocked&&dllReport.Text.Contains("WorldLedger.dll")&&dllReport.Text.Contains("No mod.toml"),"DLL named and missing native manifest explained");
+  var nativeZip=Sample("version.dll","install.cmd","mods/WorldLedger/WorldLedger.dll");
+  using(var z=System.IO.Compression.ZipFile.Open(nativeZip,System.IO.Compression.ZipArchiveMode.Update))
+   using(var w=new StreamWriter(z.CreateEntry("mods/WorldLedger/mod.toml").Open()))w.Write("loader = \"4.1.7\"\nneeds = [\"WorldLedger.dll\"]");
+  var namedZip=Combine(app,"WorldLedger-example.zip");File.Move(nativeZip,namedZip);
+  var nativeReport=Diagnose(namedZip);
+  Check(nativeReport.NativePath=="mods/WorldLedger/WorldLedger.dll"&&nativeReport.Blocked&&nativeReport.Warnings.Count==0&&nativeReport.Text.Contains("4.1.7"),"native package reports plugin and declared loader without executing it");
+  var example=new Border{Background=B(bg),Child=ImportPanel(nativeReport,false,ok=>{})};
+  example.Measure(new Size(710,610));example.Arrange(new Rect(0,0,710,610));example.UpdateLayout();
+  var picture=new System.Windows.Media.Imaging.RenderTargetBitmap(710,610,96,96,PixelFormats.Pbgra32);
+  picture.Render(example);var preview=new System.Windows.Media.Imaging.PngBitmapEncoder();preview.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(picture));
+  using(var f=File.Create("ImportCheck.png"))preview.Save(f);
+  Check(Diagnose(Sample("mod.toml.txt")).Text.Contains("rename"),"hidden txt extension explained");
+  Check(Diagnose(Sample("mod.toml","inner.zip")).Text.Contains("nested archive"),"nested ZIP fix");
+  Check(Diagnose(Sample("mod.toml","inner/mod.toml")).Text.Contains("side by side"),"nested manifest fix");
+  Check(Diagnose(Sample("vehicle.toml")).Text.Contains("Missing mod.toml"),"missing manifest fix");
+  var broken=Combine(app,"broken.zip");File.WriteAllText(broken,"invalid");
+  Check(Diagnose(broken).Text.Contains("Unreadable ZIP"),"bad ZIP recovery");
+  var folder=Directory.CreateDirectory(Combine(tmp,"diagnostics")).FullName;
+  var meta=Combine(folder,"mod.toml");
+  File.WriteAllText(meta,"id=\"bad id\"\n[[item]]\nid=\"cab\"\nfile=\"model/cab.toml\"");
+  var missing=Diagnose(folder);
+  Check(missing.Blocked&&missing.Text.Contains("line 4")&&missing.Text.Contains("model/cab.toml")&&missing.Text.Contains("Invalid or reserved"),"combined ID and missing file diagnostics with line number");
+  File.WriteAllText(meta,"id=\"new_truck\"\nversion=1\n[[requires]]\nid=\"base_mod\"\nmin_version=3");
+  var needs=Diagnose(folder);
+  Check(!needs.Blocked&&needs.Text.Contains("base_mod v3+"),"dependency warns without blocking import");
+  File.WriteAllText(meta,"id=\"new_truck\"\nversion=1\n[[item]]\nid=\"cab\"\nfile=\"cab.toml\"");
+  File.WriteAllText(Combine(folder,"cab.toml"),"name=\"test\"");
+  var valid=Diagnose(folder);
+  Check(!valid.Blocked&&valid.Warnings.Count==0&&!Directory.Exists(Combine(other.Parked,"new_truck")),"valid dry run does not install");
+  Check(Diagnose(bundle).Text.Contains("already in Library"),"existing mod ID conflict explained");
+  var verified=new ImportCheck("test mod");
+  using(var checkedPack=new Pack(player,verified)){
+   verified.Check(checkedPack,folder,other.mods.ToArray());
+   checkedPack.Install(other);
+   Check(File.Exists(Combine(other.Parked,"new_truck","cab.toml")),"checked import installs verified folder into Parked");
+  }
   foreach(var root in new[]{"","Downloads/Truck Pack-123/mods/sample/"})using(var pack=new Pack(app)){
    pack.ReadZip(Sample(root+"mod.toml",root+"truck.luau"));
    Check(pack.Items.Single().id=="sample","content ZIP "+(root==""?"at root":"in wrapper folders"));

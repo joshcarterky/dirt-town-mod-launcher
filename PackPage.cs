@@ -21,22 +21,28 @@ partial class Pit {
   catch(Exception ex){Info(ex.Message);}
   finally{Title=old;panel.IsEnabled=true;packing=false;if(foot.Text==label+" …")foot.Text="Ready";}
  }
- void Import(){
-  var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Dirt Town mods and packs|*.zip;mod.toml|ZIP archive|*.zip|Extracted folder manifest|mod.toml",Title="Select a downloaded ZIP or an extracted mod.toml"};
-  if(dlg.ShowDialog(this)==true)ImportFile(dlg.FileName);
+ void Import()=>ChooseImport(false);
+ void ChooseImport(bool checkOnly){
+  var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Dirt Town mods and packs|*.zip;mod.toml|All files|*.*",Title=checkOnly?"Check a mod without installing":"Select a downloaded ZIP or an extracted mod.toml"};
+  if(dlg.ShowDialog(this)==true)ImportFile(dlg.FileName,checkOnly);
  }
- void ImportFile(string path){
-  RequireLibrary();ClosedGame();
-  if(Directory.Exists(path))path=Combine(path,"mod.toml");
-  bool archive=GetExtension(path).Equals(".zip",StringComparison.OrdinalIgnoreCase);
-  if(!archive&&(!File.Exists(path)||!GetFileName(path).Equals("mod.toml",StringComparison.OrdinalIgnoreCase)))throw new IOException("Choose a ZIP or a mod folder containing mod.toml. Extract RAR and 7z downloads first.");
-  if(!archive&&!Yes("Copy this entire mod folder for review?\n\n"+GetDirectoryName(path)))return;
+ void ImportFile(string path,bool checkOnly=false){
+  bool folder=Directory.Exists(path);
+  if(!folder&&GetFileName(path).Equals("mod.toml",StringComparison.OrdinalIgnoreCase)){
+   path=GetDirectoryName(path);folder=true;
+  }
+  if(folder&&File.Exists(Combine(path,"mod.toml"))&&!Yes("Check a temporary copy of this entire mod folder?\n\n"+path))return;
   var library=lib;
+  var report=new ImportCheck(GetFileName(path));
   Work("Checking mod files",async ()=>{
-   using(var pack=new Pack(library.root)){
-    await Task.Run(()=>{if(archive)pack.ReadZip(path);else pack.AddFolder(GetDirectoryName(path));});
-    if(!Yes("Import into Parked?\n\n"+pack.Summary+"\n\nOnly import trusted content. Scripts can run after deployment. No files will be overwritten."))return;
-    ClosedGame();pack.Install(library);
+   using(var pack=new Pack(checkOnly||library==null?app:library.root,report)){
+    var inventory=library?.mods.ToArray();
+    await Task.Run(()=>report.Check(pack,path,inventory));
+    if(!checkOnly&&library==null)report.Error("Player folder","Start Dirt Town once to create a player folder and reopen the launcher.");
+    if(!checkOnly&&(Tracking||downloading||c==null||c.Busy))report.Error("Launcher","Choose the game in Settings, close Dirt Town and finish any downloads before importing.");
+    if(!ShowImportCheck(report,checkOnly))return;
+    try{ClosedGame();pack.Install(library);}
+    catch(Exception ex){report.Error("Installation",ex.Message);ShowImportCheck(report,true);return;}
    }
    library.Scan();filter="Parked";query="";ShowPage("Library");foot.Text="Imported into Parked. Choose Enable for your next launch.";
   });
@@ -58,16 +64,16 @@ partial class Pit {
   main.Children.Add(T("Community uploads",18,fg,true,24));
   var note=T("Share a ZIP in a public GitHub post or upload it to your own GitHub Releases. Only share files you have permission to distribute. Review each archive for personal files first.",14,dim,false,8);note.TextWrapping=TextWrapping.Wrap;main.Children.Add(note);
  }
- void Review(string path){
-  Work("Reading archive",async ()=>{using(var p=new Pack(app)){await Task.Run(()=>p.ReadZip(path));Info(p.Summary);}});
- }
+ void Review(string path)=>ImportFile(path,true);
  void AddZip(){
   var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Content mod packs|*.zip"};
   if(dlg.ShowDialog(this)!=true)return;
   var path=dlg.FileName;
   Work("Checking archive",async ()=>{
-   using(var pack=new Pack(app)){
-    await Task.Run(()=>pack.ReadZip(path));
+   var report=new ImportCheck(GetFileName(path));
+   using(var pack=new Pack(app,report)){
+    await Task.Run(()=>report.Check(pack,path,null,false));
+    if(report.Blocked){ShowImportCheck(report,true);return;}
     var title=Regex.Replace(GetFileNameWithoutExtension(path),@"[^A-Za-z0-9 _.-]","_").Trim(' ','.','-','_');
     if(title.Length>56)title=title.Substring(0,56).TrimEnd(' ','.');
     if(title.Length==0)title="Pack";

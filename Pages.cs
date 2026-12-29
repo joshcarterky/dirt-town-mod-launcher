@@ -29,7 +29,7 @@ partial class Pit {
   finally{RefreshAll();}
  }
  void LibraryPage(){
-  Head("Mod library","Enable mods for the next launch. Existing game and Workshop content stays in place.",Btn("Nexus Mods ↗",()=>Open("https://www.nexusmods.com/dirttown")),Btn("Steam Workshop",Steam),Btn("Import mod",Import,true,"\uE710"));
+  Head("Mod library","Enable mods for the next launch. Existing game and Workshop content stays in place.",Btn("Nexus Mods ↗",()=>Open("https://www.nexusmods.com/dirttown")),Btn("Steam Workshop",Steam),Btn("Check mod",()=>ChooseImport(true)),Btn("Import mod",Import,true,"\uE710"));
   if(lib==null)return;
   var search=Input(query);var bar=Row(search,Btn("Clear",()=>search.Clear()));bar.Margin=new Thickness(0,14,0,10);
   main.Children.Add(T("Search by title, ID or author",13,dim,false,15));main.Children.Add(bar);

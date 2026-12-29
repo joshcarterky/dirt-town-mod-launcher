@@ -1,4 +1,4 @@
-Dirt Town Mod Launcher 1.4.10
+Dirt Town Mod Launcher 1.4.11
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -51,6 +51,12 @@ Do not run the standalone Toolbox installer for this launcher.
 
 WORKSHOP
 Library counts synced Workshop mods and maps together. Choose Maps to see sites.
+
+CHECK A MOD
+Choose Library > Check mod to inspect a ZIP or mod.toml without installing.
+Import also checks automatically. Fix blocking errors, review dependency
+warnings and use Copy report to share details with the author. The checker
+does not run code or test gameplay. Local native DLL imports are unsupported.
 
 DELETE IMPORTED MODS
 Close Dirt Town. In Library, choose Delete on a Selected or Parked import.

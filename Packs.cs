@@ -24,7 +24,9 @@ sealed class Pack : IDisposable {
    throw new IOException("Use a pack name up to 64 characters, starting with a letter or digit. Spaces, dots, hyphens and underscores are allowed.");
   return value;
  }
- public Pack(string root){
+ readonly ImportCheck report;
+ public Pack(string root,ImportCheck diagnostics=null){
+  report=diagnostics;
   Library.Guard(root);
   stage=Combine(root,"Pitstop-stage-"+Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(stage);
@@ -34,6 +36,8 @@ sealed class Pack : IDisposable {
   var parts=path.Replace('\\','/').Split('/');
   if(parts.Length>24||parts.Any(s=>s.Length==0||s.StartsWith(".")||s.EndsWith(".")||s.EndsWith(" ")||Reserved.IsMatch(s)||s.IndexOfAny(GetInvalidFileNameChars())>=0))
    throw new IOException("Unsafe or hidden path in mod: "+path);
+  if(path.EndsWith(".dll",StringComparison.OrdinalIgnoreCase))throw new IOException(path+" is a native DLL. Import mod accepts content only. Use a compatible release in Garage or ask the author for loader instructions. Renaming the file will not convert it.");
+  if(Regex.IsMatch(path,@"\.(zip|7z|rar)$",RegexOptions.IgnoreCase))throw new IOException(path+" is a nested archive. Extract it first and import the mod folder or its ZIP separately.");
   if(Dangerous.IsMatch(path))throw new IOException("Content mods only. Remove installers, loaders, private files or nested archives: "+path);
   return string.Join("\\",parts);
  }
@@ -49,28 +53,44 @@ sealed class Pack : IDisposable {
    if(size!=0)throw new IOException("Incomplete mod file.");
   }
  }
- void Register(string dir){
+ void Register(string dir,string manifest){
   var mod=new Mod(dir,"Parked",new Dictionary<string,string>());
-  if(!Regex.IsMatch(mod.id??"",@"\A[A-Za-z0-9_-]{1,100}\z")||Reserved.IsMatch(mod.id))throw new IOException("Missing or unsupported mod ID in mod.toml.");
-  if(Items.Any(x=>Same.Equals(x.id,mod.id)))throw new IOException("Duplicate mod ID in pack: "+mod.id);
+  report?.Inspect(mod,manifest);
+  if(!Regex.IsMatch(mod.id??"",@"\A[A-Za-z0-9_-]{1,100}\z")||Reserved.IsMatch(mod.id)){
+   string problem=string.IsNullOrEmpty(mod.id)?"Missing top-level id.":"Invalid or reserved id '"+mod.id+"'.";
+   string help="Put id = \"my_truck\" before any [section]. Use 1–100 letters A–Z, digits, _ or - and avoid Windows device names.";
+   if(report==null)throw new IOException(manifest+" • "+problem+" "+help);
+   report.Error(manifest,problem+" "+help);return;
+  }
+  if(Items.Any(x=>Same.Equals(x.id,mod.id)))throw new IOException(manifest+" repeats ID "+mod.id+". Give each mod a unique id or remove the duplicate folder.");
   Items.Add(mod);
  }
  public void AddFolder(string folder){
   Library.Guard(folder);
   if(stage.StartsWith(GetFullPath(folder).TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase))throw new IOException("Select only the mod folder.");
   string dest=Combine(stage,Items.Count.ToString());
+  if(report!=null){
+   var dll=Library.Files(folder).Take(MaxFiles+1).Where(ImportCheck.IsDll)
+    .OrderBy(f=>Same.Equals(GetFileName(f),"version.dll")).FirstOrDefault();
+   if(dll!=null){
+    var meta=Combine(GetDirectoryName(dll),"mod.toml");
+    report.Native(dll.Substring(folder.Length+1),File.Exists(meta)&&!Library.Linked(meta)?()=>File.OpenRead(meta):(Func<Stream>)null);
+    return;
+   }
+  }
   foreach(var path in Library.Files(folder)){
    var rel=Relative(path.Substring(folder.Length+1));
    if(Same.Equals(rel,"mod.toml")==false&&Same.Equals(GetFileName(rel),"mod.toml"))throw new IOException("Choose an individual mod folder.");
    using(var input=File.OpenRead(path))Copy(input,Combine(dest,rel),input.Length);
   }
-  Register(dest);
+  Register(dest,"mod.toml");
  }
  public void ReadZip(string path){
   Library.Guard(GetDirectoryName(path));
   if(Library.Linked(path)||new FileInfo(path).Length>MaxBytes+16777216)throw new IOException("Choose a local ZIP up to 1 GiB.");
   using(var archive=ZipFile.OpenRead(path)){
    if(archive.Entries.Count>MaxFiles)throw new IOException("Too many archive entries.");
+   if(report?.NativeZip(archive)==true)return;
    var paths=new Dictionary<string,ZipArchiveEntry>(Same);
    foreach(var entry in archive.Entries){
     if(((entry.ExternalAttributes>>16)&0xf000)==0xa000||(entry.ExternalAttributes&1024)!=0)throw new IOException("Archive links are unsupported.");
@@ -81,18 +101,20 @@ sealed class Pack : IDisposable {
     paths.Add(key,entry);
    }
    var dirs=paths.Keys.Where(k=>Same.Equals(GetFileName(k),"mod.toml")).Select(k=>k.Substring(0,k.Length-8)).ToArray();
-   if(dirs.Length==0||dirs.Length>100)throw new IOException("Expected 1–100 Dirt Town content mods with mod.toml. Native plugins need their own loader.");
+   if(dirs.Length==0)throw new IOException(paths.Keys.Any(p=>Same.Equals(GetFileName(p),"mod.toml.txt"))?"Found mod.toml.txt. Show file extensions and rename it to mod.toml.":"Missing mod.toml. Include a Dirt Town content manifest beside the mod files in the ZIP.");
+   if(dirs.Length>100)throw new IOException("More than 100 mods. Split the archive into smaller packs.");
    foreach(var dir in dirs){
-    if(dirs.Any(d=>d.Length<dir.Length&&dir.StartsWith(d,StringComparison.OrdinalIgnoreCase)))throw new IOException("Nested mod folders are ambiguous.");
+    if(dirs.Any(d=>d.Length<dir.Length&&dir.StartsWith(d,StringComparison.OrdinalIgnoreCase)))throw new IOException(dir+"mod.toml sits inside another mod. Move the mod folders side by side, each with its own mod.toml.");
     var dest=Combine(stage,Items.Count.ToString());
     foreach(var pair in paths.Where(p=>p.Key.StartsWith(dir,StringComparison.OrdinalIgnoreCase))){
      using(var input=pair.Value.Open())Copy(input,Combine(dest,pair.Key.Substring(dir.Length)),pair.Value.Length);
     }
-    Register(dest);
+    Register(dest,dir+"mod.toml");
    }
   }
  }
  public void Install(Library library){
+  if(report?.Blocked==true)throw new IOException("Fix the reported import errors first.");
   Library.Guard(library.Parked);library.Scan();
   foreach(var item in Items){
    if(library.mods.Any(m=>m.source!="Remote"&&Same.Equals(m.id,item.id))||Directory.Exists(Combine(library.Parked,item.id)))
