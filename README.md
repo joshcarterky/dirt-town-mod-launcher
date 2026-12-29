@@ -62,6 +62,10 @@ Dirt Town Mod Launcher reads the installed Steam game. Enabling mods or choosing
 
 Dirt Town Mod Launcher returns its temporary content folders to storage after Dirt Town exits. Existing game content, Steam files and Workshop folders stay in place. Earlier permanent installs are left untouched. See the player guide for migration and crash recovery.
 
+## Delete imported mods
+
+In **Library**, find an imported copy in **Selected** or **Parked**, choose **Delete** and review the folder before confirming. Close Dirt Town first. Windows will try to move the imported folder to the Recycle Bin. The launcher clears that mod from the current selection. Your original ZIP, source folder and saved profiles stay in place. Reimport the same version to reuse a profile that references it.
+
 ## Import and share mods
 
 Drop a trusted Dirt Town content ZIP, mod folder or mod.toml onto Dirt Town Mod Launcher. Review the contents, confirm the import and choose **Library → Parked → Enable**. Extract 7z and RAR archives first. Native loaders require separate installation.
@@ -75,7 +79,7 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
 2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
 3. Set the GAME environment variable to the supported dirttown.exe path, then run `Start-Process ./Tests.exe -ArgumentList '--test','--isolated' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
-4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.9. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.10. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 

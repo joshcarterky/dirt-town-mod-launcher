@@ -118,5 +118,32 @@ partial class Library {
   }
   File.Move(tmp,dest);return dest;
  }
+ public bool CanDeleteImport(Mod item){
+  return item!=null&&item.local&&Regex.IsMatch(item.id??"",@"\A[A-Za-z0-9_-]{1,100}\z")&&
+   string.Equals(item.path,Combine(Parked,item.id),StringComparison.OrdinalIgnoreCase);
+ }
+ public void DeleteImport(Mod item,Crew source,Action<string> recycle){
+  if(!CanDeleteImport(item))throw new IOException("Only imported library copies can be deleted.");
+  source.Check(true);
+  Guard(SessionDir);Guard(item.path);
+  if(source.Busy||Pending)throw new IOException("Finish the current game session first.");
+  Scan();
+  var current=mods.SingleOrDefault(m=>m.path==item.path&&CanDeleteImport(m)&&Key(m)==Key(item)&&m.source==item.source);
+  if(current==null)throw new IOException("The imported mod changed. Refresh the library and try again.");
+  // Validate the entire directory before passing it to the Windows shell.
+  foreach(var file in Files(current.path)){}
+  var previous=Snapshot(Big);
+  bool enabled=Selected.Contains(Key(current));
+  if(enabled)Apply(previous.Where(k=>!string.Equals(k,Key(current),StringComparison.OrdinalIgnoreCase)).ToArray(),source);
+  try{
+   Guard(current.path);
+   recycle(current.path);
+   if(Directory.Exists(current.path))throw new IOException("Windows did not remove the imported folder.");
+  }catch{
+   if(enabled&&Directory.Exists(current.path))Apply(previous,source);
+   throw;
+  }
+  Scan();
+ }
  public void Import(string src){using(var pack=new Pack(root)){pack.AddFolder(src);pack.Install(this);}}
 }

@@ -306,11 +306,42 @@ partial class Pit {
   other.Scan();
   Check(other.mods.Single(x=>x.id=="truck").issue=="","Workshop dependency recognized without copying");
   other.Stage();
+  Block(()=>other.DeleteImport(truck,test,path=>{throw new Exception("Unexpected recycle");}),"cannot delete during session");
   Check(Directory.GetDirectories(other.Active).Length==1&&File.Exists(manifest),"only selected local mod staged");
   other.Restore();
   Check(Crew.Digest(siteFile)==siteHash&&Directory.GetFiles(site).Length==2,"map preserved after session cleanup");
   Check(File.GetLastWriteTimeUtc(manifest)==stamp&&Crew.Digest(manifest)==digest&&Directory.GetFiles(workshop).Length==1,"Workshop folder preserved after session cleanup");
   Check(File.ReadAllText(Combine(other.Parked,"loader","audio","idle.wav"))=="test-content","nested assets preserved");
+  var bin=Directory.CreateDirectory(Combine(app,"test-bin")).FullName;
+  void Recycle(string path)=>Directory.Move(path,Combine(bin,GetFileName(path)));
+  Block(()=>other.DeleteImport(subscribed,test,Recycle),"Workshop mod deletion blocked");
+  Block(()=>other.DeleteImport(map,test,Recycle),"Workshop map deletion blocked");
+  var outside=new Mod(src,"Parked",new System.Collections.Generic.Dictionary<string,string>());
+  Block(()=>other.DeleteImport(outside,test,Recycle),"external import source deletion blocked");
+  other.Scan();
+  var enabledTruck=other.mods.Single(m=>m.id=="truck");
+  var parkedLoader=other.mods.Single(m=>m.id=="loader");
+  Block(()=>other.DeleteImport(truck,test,Recycle),"stale parked row rejected after enable");
+  Block(()=>other.DeleteImport(enabledTruck,test,path=>{throw new IOException("cancelled");}),"failed recycle is reported");
+  Check(other.Selected.Contains(Library.Key(enabledTruck))&&Directory.Exists(enabledTruck.path),"failed recycle restores enabled selection");
+  try{other.DeleteImport(enabledTruck,test,path=>{throw new OperationCanceledException();});throw new Exception("Expected cancellation");}
+  catch(OperationCanceledException){Check(other.Selected.Contains(Library.Key(enabledTruck))&&Directory.Exists(enabledTruck.path),"cancelled recycle restores enabled selection");}
+  lib=other;ShowPage("Library");
+  int DeleteButtons(DependencyObject parent){
+   int count=parent is Button button&&System.Windows.Automation.AutomationProperties.GetName(button).StartsWith("Delete imported ")?1:0;
+   foreach(var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())count+=DeleteButtons(child);
+   return count;
+  }
+  Check(DeleteButtons(main)==2,"only selected and parked imports have Delete buttons");
+  var originalZip=Crew.Digest(bundle);
+  other.DeleteImport(parkedLoader,test,Recycle);
+  Check(!Directory.Exists(parkedLoader.path)&&other.Selected.Contains(Library.Key(enabledTruck))&&File.Exists(Combine(bin,"loader","audio","idle.wav")),"delete parked import preserves enabled neighbor");
+  other.DeleteImport(enabledTruck,test,Recycle);
+  Check(!Directory.Exists(enabledTruck.path)&&new Library(player,app).Selected.Count==0&&other.mods.All(m=>!m.local),"delete enabled import clears saved selection");
+  ShowPage("Library");Check(DeleteButtons(main)==0,"no Delete buttons for remaining Workshop content");
+  Check(Crew.Digest(bundle)==originalZip&&File.Exists(Combine(src,"mod.toml"))&&Crew.Digest(manifest)==digest&&Crew.Digest(siteFile)==siteHash,"delete preserves original pack, source and Workshop files");
+  using(var reimport=new Pack(player)){reimport.ReadZip(bundle);reimport.Install(other);}
+  other.Scan();Check(other.mods.Count(m=>m.source=="Parked")==2,"deleted imports can be reimported");
   string Sample(params string[] entries){
    string filename=Combine(app,Guid.NewGuid().ToString("N")+".zip");
    using(var z=System.IO.Compression.ZipFile.Open(filename,System.IO.Compression.ZipArchiveMode.Create))

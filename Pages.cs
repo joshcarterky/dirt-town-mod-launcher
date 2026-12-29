@@ -13,6 +13,21 @@ partial class Pit {
  }
  void RequireLibrary(){if(lib==null)throw new IOException("Start Dirt Town once to create your player folder, then restart Dirt Town Mod Launcher.");}
  TextBox Input(string text)=>new TextBox{Text=text,Padding=new Thickness(12,8,12,8),Background=B(card),Foreground=B(fg),CaretBrush=B(gold),BorderBrush=B(soft),FontSize=15,VerticalContentAlignment=VerticalAlignment.Center};
+ void DeleteImported(Mod item){
+  ClosedGame();RequireLibrary();
+  if(!lib.CanDeleteImport(item))return;
+  var prompt="Delete the imported copy of "+item.name+"?\n\n"+item.path+
+   "\n\nWindows will try to move this folder to the Recycle Bin. The original download and saved profiles stay in place."+
+   (item.source=="Local"?"\n\nThis also removes the mod from your next launch.":"");
+  if(MessageBox.Show(this,prompt,"Delete imported mod",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+  ClosedGame();
+  try{
+   lib.DeleteImport(item,c,path=>Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(path,
+    Microsoft.VisualBasic.FileIO.UIOption.AllDialogs,Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin,
+    Microsoft.VisualBasic.FileIO.UICancelOption.ThrowException));
+  }catch(OperationCanceledException){ }
+  finally{RefreshAll();}
+ }
  void LibraryPage(){
   Head("Mod library","Enable mods for the next launch. Existing game and Workshop content stays in place.",Btn("Nexus Mods ↗",()=>Open("https://www.nexusmods.com/dirttown")),Btn("Steam Workshop",Steam),Btn("Import mod",Import,true,"\uE710"));
   if(lib==null)return;
@@ -39,6 +54,12 @@ partial class Pit {
      var lines=lib.Snapshot(lib.Big).ToList();if(m.source=="Local")lines.Remove(Library.Key(current));else lines.Add(Library.Key(current));
      lib.Apply(lines.ToArray(),c);lib.Scan();ShowPage(tab);
     },true));
+    if(lib.CanDeleteImport(m)){
+     var remove=Btn("Delete",()=>DeleteImported(m));
+     remove.ToolTip="Remove this imported copy from the library";
+     System.Windows.Automation.AutomationProperties.SetName(remove,"Delete imported "+m.name);
+     ops.Children.Add(remove);
+    }
     var wrap=new DockPanel();
     if(m.picture!=null){
      var preview=Box(null,soft,0,0);preview.Width=96;preview.Height=60;preview.Margin=new Thickness(0,0,16,0);
