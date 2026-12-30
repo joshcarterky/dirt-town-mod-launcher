@@ -1,4 +1,4 @@
-Dirt Town Mod Launcher 1.4.12
+Dirt Town Mod Launcher 1.4.13
 Windows x64 • .NET Framework 4.8 • Unsigned installer and portable executable
 
 Run Pitstop-Setup-x64.exe for a per-user installation and Start menu shortcut.
@@ -92,8 +92,8 @@ FIRST RUN
    If activation fails, exit the game. Dirt Town Mod Launcher never falls back to modifying
    the original. Never combine player-limit mods. Match builds with your crew.
 
-BIG BANG 1.0
-In Garage, choose Enable Big Bang and then Play Dirt Town. This experimental mod raises the dynamite limit from 3 to 10 on Steam build 27535554. It works independently of the Toolbox menu. Profiles remember the selection. Disable Big Bang to restore the normal limit. Check mods/modloader.log in the private loader cache for "rock.toml edited". Test in a backed-up solo world first. Gameplay and multiplayer are unverified.
+BIG BANG 2.0
+Big Bang 2.0 uses a native DLL for solo and host play on build 27535554. It replaces the old rock.toml edit and keeps existing profiles. Enable Big Bang in Garage. In Toolbox, choose 3 to 25 charges (default 10), save and restart Dirt Town. Guests keep normal limits. Check Logs > Mod loader for the active limit. Multiplayer synchronization is experimental. Test on a spare site.
 
 LONG VIEW 1.0
 In Garage, choose Enable Long View and press Play Dirt Town with Steam open.

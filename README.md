@@ -28,7 +28,7 @@ In Garage, choose **Enable** on Long View and then **Play Dirt Town**. Scroll ou
 
 ## Big Bang
 
-In Garage, choose **Enable** on Big Bang and then Play Dirt Town. This experimental mod raises the dynamite limit from 3 to 10 on Steam build 27535554. It works independently of the Toolbox menu. Profiles remember the selection. Disable Big Bang to restore the normal limit. Check mods/modloader.log in the private loader cache for "rock.toml edited". Test in a backed-up solo world first. Gameplay and multiplayer are unverified.
+Big Bang 2.0 uses a native DLL for solo and host play on build 27535554. It replaces the old rock.toml edit and keeps existing profiles. Enable Big Bang in Garage. In Toolbox, choose 3 to 25 charges (default 10), save and restart Dirt Town. Guests keep normal limits. Check Logs > Mod loader for the active limit. Multiplayer synchronization is experimental. Test on a spare site.
 
 ## Install
 
@@ -114,7 +114,7 @@ Use **Packs → Build pack** to bundle local mods or **Add ZIP** to bring in you
 1. Install the .NET 10 SDK, .NET Framework 4.8 targeting pack and Inno Setup 6 on Windows.
 2. Run `./package.ps1 -SmokeTest` in PowerShell. This builds the installer and portable ZIP and tests a separate setup in a temporary directory with registration and shortcuts disabled.
 3. Set the GAME environment variable to the supported dirttown.exe path, then run `Start-Process ./Tests.exe -ArgumentList '--test','--isolated' -Wait` and review test.log. Local previews may contain player paths. Keep previews private.
-4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.12. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
+4. For a release, use the assembly version in Crew.cs and matching tag such as v1.4.13. Publish only Pitstop-Setup-x64.exe, Pitstop-Portable-x64.zip and SHA256SUMS.txt from dist. Keep the setup filename stable.
 
 The updater reads the latest public stable release from the repository configured in Updates.cs. It checks GitHub's SHA-256 digest and size before starting Setup with the player's consent. No GitHub access token is bundled. For a fork, change the repository before building.
 

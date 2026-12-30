@@ -12,6 +12,7 @@ using System.Collections.Generic;
 partial class Pit {
  const string ModIssues="https://github.com/"+NativeMods.Repo+"/issues";
  static string FeedbackVersion(NativeMods.Item item){
+  if(item.InstalledBang!=null)return "Installed v"+item.InstalledBang+" (pack "+item.InstalledVersion+")";
   return (item.Installed?"Installed":"Not installed • Available")+
    (NativeMods.Extra(item.Key)?" v":" pack ")+(item.InstalledVersion??item.Version);
  }

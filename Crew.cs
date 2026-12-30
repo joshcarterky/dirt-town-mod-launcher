@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
-[assembly: AssemblyVersion("1.4.12.0")]
+[assembly: AssemblyVersion("1.4.13.0")]
 [assembly: AssemblyProduct("Dirt Town Mod Launcher")]
 [assembly: AssemblyCompany("aprismx")]
 

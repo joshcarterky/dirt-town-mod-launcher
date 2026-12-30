@@ -26,7 +26,9 @@ static partial class NativeMods {
   public bool Installed=>Local.ContainsKey(Key);
   public Version InstalledVersion=>Installed?Local[Key].Version:null;
   public bool Update=>Installed&&InstalledVersion<Version;
-  public string VersionLabel=>(Extra(Key)?"v":"Pack ")+(InstalledVersion??Version)+(Update?" → "+Version:"");
+  public string ModVersion;
+  public string InstalledBang=>Key==Bang&&Installed?Local[Key].ModVersion:null;
+  public string VersionLabel=>InstalledBang!=null?"v"+InstalledBang+(Update?" → Pack "+Version:""):(Extra(Key)?"v":"Pack ")+(InstalledVersion??Version)+(Update?" → "+Version:"");
   public Item(string key,string name,string folder,string detail){
    Key=key;Name=name;Folder=folder;Detail=detail;
   }
@@ -43,7 +45,7 @@ static partial class NativeMods {
  }
  static IEnumerable<Item> PackItems(){
   yield return new Item(Library.EightPlayer,"8-player mod","big-crew","Experimental co-op for up to eight players");
-  yield return new Item(Bang,"Big Bang","BigBang","Experimental • Load up to 10 charges");
+  yield return new Item(Bang,"Big Bang","BigBang","Experimental dynamite limit");
   yield return new Item(View,"Long View","LongView","Zoom out to 300% in chase view");
   yield return new Item(Menu,"Toolbox","Toolbox","Edit mod settings in the game menu");
   yield return new Item(Scale,"Blade Scale","PushHUD","Dozer HUD • Requires Toolbox");
@@ -108,10 +110,20 @@ static partial class NativeMods {
   if(!files.TryGetValue(root+"mod.toml",out var manifest))throw new IOException("Missing mod manifest.");
   string text=System.Text.Encoding.UTF8.GetString(manifest);
   if(!text.Contains("loader = \"4.1.7\"")||(text.Contains("game =")&&!text.Contains("8bc760ee0dcf")))throw new IOException("Unsupported game or loader.");
-  if(item.Key!=Bang){
+  if(item.Key==Bang){
+   var version=Regex.Match(text,@"(?m)^version\s*=\s*""(\d+\.\d+)""\s*$");
+   item.ModVersion=version.Success?version.Groups[1].Value:null;
+   if(item.ModVersion=="2.0"){
+    if(files.Count!=2||!files.ContainsKey(root+"BigBang.dll")||
+       !text.Contains("needs = [\"BigBang.dll\"]")||!text.Contains("events = [\"tick\"]")||
+       text.Contains("site_edit")||text.Contains("rock.toml"))
+     throw new IOException("Big Bang 2.0 requires its native plugin without data edits.");
+   }else if(files.Count!=1||item.ModVersion!=null&&item.ModVersion!="1.0"&&item.ModVersion!="1.1")
+    throw new IOException("Unsupported Big Bang package.");
+  }else{
    string dll=item.Key==Library.EightPlayer?"BigCrew.dll":item.Folder+".dll";
    if(!files.ContainsKey(root+dll)||!text.Contains("\""+dll+"\""))throw new IOException("Missing expected plugin.");
-  }else if(files.Count!=1)throw new IOException("Unexpected Big Bang DLL.");
+  }
   item.Files=files;
  }
  static string Store(string app)=>Combine(app,"Downloads","27535554");
@@ -309,6 +321,33 @@ static partial class NativeMods {
   Local.Clear();block(()=>Load(root),"reject corrupted offline mod");
   check(Local.Count==0,"damaged mod stays disabled");
   Install(root,bang,pack);
+ }
+ public static void TestBang20(string root,Action<bool,string> check,Action<Action,string> block){
+  var i=PackItems().Single(x=>x.Key==Bang);
+  i.Version=new Version(1,0,13);
+  const string manifest="version = \"2.0\"\nloader = \"4.1.7\"\nneeds = [\"BigBang.dll\"]\nevents = [\"tick\"]\n";
+  byte[] FixtureZip(bool dll,string tail){
+   using(var output=new MemoryStream()){
+    using(var zip=new ZipArchive(output,ZipArchiveMode.Create,true)){
+     using(var writer=new StreamWriter(zip.CreateEntry("mods/BigBang/mod.toml").Open()))writer.Write(manifest+tail);
+     if(dll)using(var stream=zip.CreateEntry("mods/BigBang/BigBang.dll").Open()){
+      var bytes=new byte[80];bytes[0]=77;bytes[1]=90;stream.Write(bytes,0,80);
+     }
+    }
+    return output.ToArray();
+   }
+  }
+  block(()=>ReadFiles(i,FixtureZip(false,"")),"reject missing Big Bang 2.0 plugin");
+  block(()=>ReadFiles(i,FixtureZip(true,"[[site_edit]]")),"reject mixed Big Bang versions");
+  ReadFiles(i,FixtureZip(true,""));SaveFiles(root,i);
+  Local.Clear();Load(root);
+  var card=Catalog.Single(x=>x.Key==Bang);
+  check(card.VersionLabel=="v2.0"&&!card.Update,"single Big Bang 2.0 survives restart and older catalog");
+  var folder=Combine(root,"bang-stage");var lib=new Library(root,root){Bang=true};
+  Stage(folder,lib);
+  check(File.Exists(Combine(folder,@"mods\BigBang\BigBang.dll")),"stage native Big Bang");
+  Release(folder);
+  check(!Directory.GetFiles(folder,"*",SearchOption.AllDirectories).Any(),"remove staged Big Bang files");
  }
  public static void TestUpgradeCatalog(){
   TestCatalog();

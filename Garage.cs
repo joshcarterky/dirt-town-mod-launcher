@@ -78,6 +78,7 @@ partial class Pit {
    var label=Stack();label.Children.Add(title);
    var detail=selected&&!installed?"Download required for this profile":item.Detail;
    if(item.Key==NativeMods.Menu&&lib?.Blade==true)detail="Disabling also turns off Blade Scale";
+   if(item.InstalledBang=="2.0")detail="Solo and host • 3–25 charges";
    if(installed)detail=item.VersionLabel+(item.Update?"":"   •   "+detail);
    label.Children.Add(T(detail,13,item.Update?gold:dim,false,4));
    var actions=Stack(true);
